@@ -1,0 +1,6 @@
+prototype/
+old/
+DESIGN.md
+*.test.js
+test.all.js
+.claude/

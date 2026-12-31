@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1b2e29">
+<title>บัลลังก์แห่งเอเชีย</title>
+<meta name="claude:search" content="เกมสร้างเมืองและปกครองประเทศแบบพิกเซล 2.5D เลือก 1 ใน 18 อารยธรรมเอเชีย วางผังเมือง ประชุมขุนนาง ทำการทูตและสงคราม ตั้งแต่ปี 1206 ถึง 2000 Pixel-art isometric city builder and grand strategy game set in Asia, in Thai.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="แผนที่เมือง"></canvas>
+<div id="names"></div>
+
+<header id="top">
+  <div class="stat"><b id="sMoney"></b><span>เงิน<i id="sInc"></i></span></div>
+  <div class="stat"><b id="sWood"></b><span>ไม้</span></div>
+  <div class="stat opt"><b id="sIron"></b><span>เหล็ก</span></div>
+  <div class="stat opt"><b id="sGoods"></b><span>สินค้า</span></div>
+  <div class="stat" title="ตัวเลขนี้มาจากพระคลัง คลิกฉางเพื่อดูของจริง"><b id="sFood"></b><span>ข้าว<i> (คลังรายงาน)</i></span></div>
+  <div class="stat"><b id="sPop"></b><span>คน<i> / ที่อยู่</i></span></div>
+  <div class="stat"><b id="sIdle"></b><span><i>แรงงาน</i>ว่าง<em>งาน</em></span></div>
+  <div class="stat"><b id="sHap"></b><span>ความสุข</span></div>
+  <div class="stat opt"><b id="sArmy"></b><span>ทหาร<i> (กำลังป้องกัน)</i></span></div>
+  <div class="stat" title="ถ้าถึง 0 คุณจะเสียอำนาจ"><b id="sStab"></b><span><i>ความ</i>มั่นคง</span></div>
+  <nav id="menu"><button data-p="map">แผนที่<i>เอเชีย</i></button><button data-p="tech">เทคโน<i>โลยี</i></button><button data-p="gov"><i>การ</i>ปกครอง</button><button data-p="fam">ราชวงศ์</button><button data-p="bank">คลัง</button><button id="mNew">เกมใหม่</button><button id="mMore" aria-expanded="false">เพิ่ม</button></nav>
+</header>
+
+<div id="clock">
+  <div><b id="cYear"></b> <span id="cSeason"></span><div id="cEra"></div></div>
+  <div class="bar"><i id="cBar"></i></div>
+  <div id="cNext"></div>
+  <div id="cRun"></div>
+  <div class="row">
+    <button data-speed="0" title="หยุด (เว้นวรรค)">หยุด</button>
+    <button data-speed="1">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
+  </div>
+  <button id="callNow">เปิดประชุม<i>เลย</i></button>
+</div>
+
+<aside id="goals"></aside>
+<button id="alertTab" hidden></button>
+<div id="right"><aside id="info" hidden></aside><section id="closed" aria-label="อาคารที่ปิดอยู่" hidden></section><section id="alerts" aria-label="คำเตือน" hidden></section></div>
+<div id="log" aria-live="polite"></div>
+<div id="act" hidden><div id="hint" hidden></div><div class="bar2"><b id="actName"></b><button id="actOk" class="go" hidden></button><button id="actFlip">หมุน</button><button id="actEnd">เลิก</button></div></div>
+<div id="zoomer"><button aria-label="ซูมเข้า">+</button><button aria-label="ซูมออก">−</button></div>
+<div id="vw"></div>
+<button id="undo" hidden title="Ctrl+Z">ย้อนการรื้อล่าสุด</button>
+<div id="cats"></div>
+<nav id="tools"></nav>
+<div id="modal" hidden></div>
+<div id="panel" hidden></div>
+
+<script src="sprites.js"></script>
+<script src="sprites2.js"></script>
+<script src="data.js"></script>
+<script src="council.js"></script>
+<script src="world.js"></script>
+<script src="battle.js"></script>
+<script src="rule.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
