@@ -93,7 +93,7 @@ const CART=(()=>{
   const yard=(mask,biome,r)=>tile('y'+mask+biome+r%3,(u,v,X,Y)=>{const n=vn(X/4+r%3*8,Y/3),q=nh(X,Y),e=dist(mask,u,v);if(e<.04+n*.12)return null;return[hex(biome==='desert'?'#cdb07c':'#b59d6c'),(q<.05?1.15:q>.94?.82:.94+n*.1)*(e<.1+n*.1?.92:1)]});
 
   // ---- พื้นธรรมชาติทั้งแผนที่ คำนวณทีละจุด แล้วซ่อมเฉพาะช่องที่เปลี่ยน
-  let base=null,bT=null,bKey='';
+  let base=null,bT=null,bKey='',bId=null;const KEEP=new Map();
   function paintBase(T,biome,x0,y0,x1,y1){
     const N2=N,OXX=N*32+8,g=base.getContext('2d'),W=x1-x0,H=y1-y0,I0=new ImageData(W,H),d=I0.data,LC=LANDC[biome],cs=[0,1,2,3,4].map(t=>LC[t].map(hex)),lush=hex(biome==='desert'?'#b9b16e':biome==='steppe'?'#a9ad60':'#7fa552'),dryc=hex(biome==='desert'?'#e3cc96':biome==='steppe'?'#c6ba78':'#a7b565'),sand=hex(biome==='temperate'?'#cdb98a':'#dcc48e');
     const S4=4,gw=(W>>2)+2,gh=(H>>2)+2,wx=new Float32Array(gw*gh),wy=new Float32Array(gw*gh),pa=new Float32Array(gw*gh);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const X=x0+i*4,Y=y0+j*4,k=j*gw+i;wx[k]=(vn(X/38,Y/22)-.5)*.75+(vn(X/13,Y/8)-.5)*.3;wy[k]=(vn(X/38+50,Y/22)-.5)*.75+(vn(X/13+50,Y/8)-.5)*.3;pa[k]=vn(X/120+9,Y/70)*.65+vn(X/34,Y/20+30)*.35}
@@ -116,10 +116,10 @@ const CART=(()=>{
         if([[1,0],[-1,0],[0,1],[0,-1]].some(([p,q])=>T[(y+q)*N2+x+p]===1)&&s>.3){if(s>.75){for(let q=0;q<4;q++)R(X+q*2-3,Y-6-q%2*2,1,7,q%2?'#7f9a4a':'#5f7f3c')}continue}
         if(t===4||s>.965){R(X-2,Y-2,5,3,'#6f6a5c');R(X-2,Y-3,4,2,'#aca793');R(X-1,Y-3,2,1,'#cfcab6')}else if(s>.86&&t!==2&&(x*7+y*3)%5<2){R(X,Y-3,1,3,dk);R(X-1,Y-5,3,2,FL[(x+y*3+i)%FL.length]);R(X,Y-5,1,1,'#ffe07a')}
         else{R(X,Y-4,1,4,dk);R(X-2,Y-2,1,2,dk);R(X+2,Y-3,1,3,lt);R(X+1,Y-5,1,3,lt)}}}}
-  function ground(T,biome){const key=biome+T.length;if(!base){base=cv0(N*64+16,N*32+16)}
+  function ground(T,biome,id=''){const key=biome+T.length;if(id!==bId){if(base)KEEP.set(bId,[base,bT,bKey]);const o=KEEP.get(id);KEEP.delete(id);if(!o&&KEEP.size>1){const old=KEEP.keys().next().value;base=KEEP.get(old)[0];KEEP.delete(old);bT=null}else[base,bT,bKey]=o||[null,null,''];bId=id}if(!base){base=cv0(N*64+16,N*32+16)}
     if(bKey!==key||!bT){base.getContext('2d').clearRect(0,0,base.width,base.height);paintBase(T,biome,0,0,base.width,base.height);bT=T.slice();bKey=key;return base}
     const ch=[];for(let k=0;k<T.length;k++)if(T[k]!==bT[k])ch.push(k);if(!ch.length)return base;
-    if(ch.length>60){bT=null;return ground(T,biome)}
+    if(ch.length>60){bT=null;return ground(T,biome,id)}
     for(const k of ch){const x=k%N,y=k/N|0,px=N*32+8+(x-y)*32,py=(x+y)*16;paintBase(T,biome,Math.max(0,px-88),Math.max(0,py-40),Math.min(base.width,px+88),Math.min(base.height,py+72))}bT=T.slice();return base}
 
   // ---- คน

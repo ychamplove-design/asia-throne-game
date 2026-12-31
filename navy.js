@@ -7,7 +7,7 @@ function seaInit(){ // ดินแดนที่ติดทะเล แล�
 const coastal=p=>{seaInit();return COAST.has(p)};
 // เดินบกถึงได้จากดินแดนของเราหรือไม่ ถ้าไม่ได้ต้องไปทางเรือ
 const bySea=p=>{seaInit();return COAST.has(p)&&!provs(S.civ).some(q=>LADJ[q].has(p))&&provs(S.civ).some(q=>COAST.has(q))};
-const portsN=()=>S.b.filter(b=>b.type==='port'&&b.wk).length,shipCap=()=>portsN()*6+(portsN()?Math.min(8,provs(S.civ).filter(p=>p!==S.home&&coastal(p)).length*2):0);
+const portsN=()=>S.b.filter(b=>b.type==='port'&&b.wk).length+tcnt('port'),shipCap=()=>portsN()*6+(portsN()?Math.min(8,provs(S.civ).filter(p=>p!==S.home&&coastal(p)).length*2):0);
 const shipCost=()=>({m:Math.round(60*(1+S.era*.6)*(1+S.infl)),w:S.era>=3?10:20,i:S.era>=3?12:0});
 const shipPow=n=>n*3*(1+M('atk')*.6+S.exp)*(1+S.era*.2);
 const seaMe=n=>shipPow(S.nav||0)+atkPow(n)*(S.nav?.2:.35);

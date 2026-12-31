@@ -142,7 +142,7 @@ function regimeTick(){
   if(S.trans){pay(S.money*.12);if(--S.trans.left<=0){const id=S.trans.id;
     if(R01()*100<revolt(id)){S.stab-=22;mood(-8);if(R01()<.5){S.trans=null;S.regAt=S.round;note(`การเปลี่ยนเป็น${REG[id].n}ล้มเหลว เกิดกบฏกลางเมือง`,'bad')}else{setReg(id);killPop(10*(1+S.era));note(`กบฏถูกปราบ ${REG[id].n}เริ่มต้นด้วยเลือด`,'bad')}}
     else{setReg(id);S.stab=Math.min(100,S.stab+8);note(`เปลี่ยนเป็น${REG[id].n}สำเร็จ`,'good')}}}
-  if(S.reg==='nazi'){killPop(Math.ceil(popNow()*.1));S.stab-=6;for(const n in S.nat)trust(n,-30);S.mem.push({t:'เพื่อนบ้านทั้งซอยถูกพาขึ้นรถไป เราปิดหน้าต่าง และไม่เคยลืมเสียงนั้น',r:S.round});note('มีคนหายไปจากเมืองอีกแล้ว ไม่มีใครกล้าถาม','bad')}
+  if(S.reg==='nazi'){killPop(Math.ceil(popAll()*.1));S.stab-=6;for(const n in S.nat)trust(n,-30);S.mem.push({t:'เพื่อนบ้านทั้งซอยถูกพาขึ้นรถไป เราปิดหน้าต่าง และไม่เคยลืมเสียงนั้น',r:S.round});note('มีคนหายไปจากเมืองอีกแล้ว ไม่มีใครกล้าถาม','bad')}
   if(S.reg==='fascist'){S.stab-=2;for(const n in S.nat)trust(n,-4)}
   if(S.reg==='parl'&&R01()<.1){S.stab-=6;note('รัฐบาลผสมล่ม ต้องตั้งใหม่','bad')}
   if(S.reg==='commie'&&R01()<.12){const k=Math.round(realFood()*.4);addFood(-k);S.missing+=k;note('รายงานบอกว่าข้าวเกินเป้า')}

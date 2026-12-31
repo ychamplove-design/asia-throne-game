@@ -93,13 +93,14 @@ button{touch-action:manipulation}button,#top,#clock,#goals,#alerts{-webkit-user-
 .chips button{display:grid;line-height:1.25;text-align:left;font-size:14px;padding:4px 9px}.chips small{font-size:12px;color:var(--dim)}.chips .on small{color:#4d1c2c}
 .bbar{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;align-items:center;margin-top:4px}.bbar i{position:relative;height:12px;background:#0d1815;border-radius:3px;overflow:hidden}.bbar u{display:block;height:100%}.bbar s{position:absolute;left:30%;top:0;bottom:0;width:2px;background:#fff}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:8px;min-height:32px}.chk input{width:20px;height:20px;flex:none}
-#vw{position:fixed;left:284px;top:112px;max-width:min(560px,calc(100vw - 600px));z-index:1}#vw.open{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}#vw>button{background:var(--panel)}#vw .acts{gap:5px}#vw .acts button{font-size:14px;padding:3px 9px}#vw p{margin:6px 0 0;font-size:14px}
+#town{position:fixed;left:284px;top:112px;background:var(--panel);border-color:var(--gold);z-index:1}#town:not([hidden])~#vw{top:158px}#vw{position:fixed;left:284px;top:112px;max-width:min(560px,calc(100vw - 600px));z-index:1}#vw.open{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}#vw>button{background:var(--panel)}#vw .acts{gap:5px}#vw .acts button{font-size:14px;padding:3px 9px}#vw p{margin:6px 0 0;font-size:14px}
 .led{border-collapse:collapse;min-width:min(340px,100%)}.led td,.led th{text-align:left;padding:3px 0;border-bottom:1px solid var(--line)}.led :is(td,th):last-child{text-align:right;font-variant-numeric:tabular-nums}
 #tools .dem small{color:var(--ok);font-weight:600}#tools .dem.on small{color:#4d1c2c}
 #mMore{display:none}html,body{overscroll-behavior:none}
 @media(max-width:760px),(max-height:500px){
  #vw{left:auto;right:6px;top:auto;bottom:calc(var(--tools,90px) + var(--cats,40px) + 108px);max-width:none}#vw>button{min-height:44px;padding:0 8px;font-size:13px}#vw.open{left:6px;bottom:calc(var(--tools,90px) + var(--cats,40px) + 6px)}#vw .acts button{min-height:40px}
- body:has(#vw.open) :is(#zoomer,#log),body:has(#info:not([hidden])) #vw:not(.open),body:has(#act:not([hidden])) #vw:not(.open){display:none}
+ #town{left:auto;right:6px;top:auto;bottom:calc(var(--tools,90px) + var(--cats,40px) + 158px);min-height:44px;padding:0 8px;font-size:13px}#town:not([hidden])~#vw{top:auto}body:has(#info:not([hidden])) #town,body:has(#act:not([hidden])) #town{display:none}
+ body:has(#vw.open) :is(#zoomer,#log,#town),body:has(#info:not([hidden])) #vw:not(.open),body:has(#act:not([hidden])) #vw:not(.open){display:none}
  .battle{grid-template-columns:minmax(0,1fr);gap:8px}#bcv{height:auto;width:min(100%,calc(52dvh*1.09));justify-self:center}.bside h2{font-size:18px}
  em{display:inline}#top i,#menu i,#callNow i{display:none}
  #top{right:0;justify-content:space-between;gap:3px 6px;padding:4px 8px;border-right:0}#top:not(.more) :is(.opt,#mNew){display:none}#top.more{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#top.more #menu{grid-column:1/-1}#top.more #sInc{display:block}#mMore{display:block}
@@ -138,7 +139,7 @@ button{touch-action:manipulation}button,#top,#clock,#goals,#alerts{-webkit-user-
  #alertTab:not([hidden]){width:230px}#right{left:auto;width:340px}#log{width:300px;right:auto}
  #info{left:auto;width:340px;right:0;top:calc(var(--top,46px) + var(--clk,50px));bottom:calc(var(--tools,62px) + var(--cats,34px));max-height:none;border-radius:0}
  #cats button{min-height:34px;padding:1px 10px}#tools{padding:4px 6px}#tools button{height:58px;min-width:72px}#tools canvas{width:30px;height:20px}#tools button{font-size:13px;line-height:1.15}
- #vw{bottom:calc(var(--tools,62px) + var(--cats,34px) + 6px);right:58px}#vw.open{left:auto;right:6px;width:min(560px,calc(100vw - 12px))}
+ #town{bottom:calc(var(--tools,62px) + var(--cats,34px) + 56px);right:58px}#vw{bottom:calc(var(--tools,62px) + var(--cats,34px) + 6px);right:58px}#vw.open{left:auto;right:6px;width:min(560px,calc(100vw - 12px))}
  #act{left:auto;right:6px;width:min(460px,calc(100vw - 12px))}
  .battle{grid-template-columns:auto minmax(0,1fr)}#bcv{height:calc(100dvh - 40px);width:auto;position:sticky;top:0}
 }

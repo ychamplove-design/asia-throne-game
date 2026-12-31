@@ -26,18 +26,19 @@ const TOOLS=['road','pave','zh','zt','zf',...Object.keys(B).filter(t=>!['palace'
 const WORK=['granary','market','farm','herd','lumber','mine','hospital','barracks','workshop','power','reactorb','port','school','temple','factory','fort','bank','university','lab','station','supply','armory','airfield','silo'];
 const hcap=()=>HCAP[S.era],capOf=b=>B[b.type].cap*(1+S.era*(b.type==='market'?.8:.6));
 // เมืองหนึ่งเมืองรับคนได้จำกัดตามความรู้ของยุค
-const crowdCap=()=>Math.round([170,240,330,460,640,880][S.era]*(1+M('growth'))+provs(S.civ).length*12+lvCap());
+const crowdBase=()=>Math.round([170,240,330,460,640,880][S.era]*(1+M('growth'))+provs(S.civ).length*12),crowdCap=()=>crowdBase()+lvCap();
 const price=t=>Math.round((B[t].$||0)*(1+S.infl)*landK());
 const lock=t=>{const d=B[t];if(S.free[t]>0)return'';if(d.e&&S.era<d.e)return`เปิดในยุคที่ ${d.e+1}`;if(d.t&&!S.tech[d.t])return`ต้องมีเทคโนโลยี${TECH[d.t].n}`;if(t==='silo'&&S.noBomb)return'คุณสัญญาแล้วว่าจะไม่สร้าง';return''};
 let S,dirty=true,tool=null,flip=false,sel=null,hover=null,drag=null,cam={x:0,y:0},Z=2,dist={},net={},sicks=0,camInit=false;
 
 // แผนที่เมืองใหม่ ตามภูมิประเทศของแต่ละอารยธรรม
 function newMapFor(){
-  const bio=NAT[S.civ].biome,T=[],seed=Math.random()*100,ns=(x,y)=>Math.sin(x*.31+seed)+Math.sin(y*.27+seed*1.7)+Math.sin((x+y)*.19+seed*.6);
-  const rx=y=>15+Math.round(Math.sin(y*.16+seed)*2.6),low=bio==='desert'?4:bio==='steppe'?3:5,wood={tropic:.75,temperate:.85,steppe:1.7,desert:1.9}[bio];
+  const far=!atHome(),kd=far?LANDF[S.at][0]:'',rs=far?resOf(S.at):'',bio=bioNow(),T=[],seed=Math.random()*100,ns=(x,y)=>Math.sin(x*.31+seed)+Math.sin(y*.27+seed*1.7)+Math.sin((x+y)*.19+seed*.6);
+  const rx=y=>15+Math.round(Math.sin(y*.16+seed)*2.6),low=(bio==='desert'?4:bio==='steppe'?3:5)+(rs==='food'?4:kd==='d'?-2:0),wood={tropic:.75,temperate:.85,steppe:1.7,desert:1.9}[bio]-(kd==='j'||rs==='wood'?.55:0)+(kd==='p'?.5:0),
+    hill=(x,y)=>(kd==='m'||rs==='iron'||rs==='gold')&&x>33&&ns(x*.8+30,y*.8)>(kd==='m'?.5:1);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const r=rx(y),d=x<r?r-x:x>r+2?x-r-2:0;let t=0;
-    if(!d)t=1;else if(d<=low)t=3;else if((x>37&&y<14&&ns(x,y)>-.8)||(x>39&&x<44&&y>3&&y<9))t=4;else if(ns(x*1.7,y*1.7)>wood||x>43||y>44)t=2;
+    const r=rx(y),d=x<r?(kd==='c'?0:r-x):x>r+2?x-r-2:0;let t=0;
+    if(!d)t=1;else if(d<=low)t=3;else if((x>37&&y<14&&ns(x,y)>-.8)||(x>39&&x<44&&y>3&&y<9)||hill(x,y))t=4;else if(ns(x*1.7,y*1.7)>wood||x>43||y>44)t=2;
     if(x>=21&&x<=32&&y>=18&&y<=30&&t!==1&&t!==3)t=0;
     T.push(t);
   }
@@ -62,15 +63,16 @@ function newGame(civ='khmer',goal='free'){
   note(`ยินดีต้อนรับสู่${c.n} เริ่มจากรายการทางซ้ายได้เลย`);
 }
 // ชื่ออาคารและภาพปุ่มเปลี่ยนตามวัฒนธรรม
-function civLook(){B.temple.n={khmer:'ปราสาท',east:'วัด',sea:'เจดีย์',india:'เทวสถาน',islam:'มัสยิด',steppe:'อาราม'}[NAT[S.civ].style];B.palace.n=NAT[S.civ].style==='steppe'?'กระโจมข่าน':'วัง';buildTools()}
+function civLook(){B.temple.n={khmer:'ปราสาท',east:'วัด',sea:'เจดีย์',india:'เทวสถาน',islam:'มัสยิด',steppe:'อาราม'}[NAT[S.civ].style];B.palace.n=!atHome()?'จวนเจ้าเมือง':NAT[S.civ].style==='steppe'?'กระโจมข่าน':'วัง';buildTools()}
 function put(type,x,y,fl){const b={id:S.id++,type,x,y,f:fl?1:0,stock:0,pop:0,wk:0,eff:0,from:[],hunger:0,hap:60,on:false,flood:0,lvl:type==='baray'?.3:0};S.b.push(b);
   for(let i=0;i<B[type].s;i++)for(let j=0;j<B[type].s;j++){const k=I(x+i,y+j);if(S.T[k]===2){S.T[k]=0;S.wood+=1}}dirty=true;return b}
 const cells=b=>{const r=[],s=B[b.type].s;for(let i=0;i<s;i++)for(let j=0;j<s;j++)r.push(I(b.x+i,b.y+j));return r};
 const popNow=()=>S.b.reduce((a,b)=>a+b.pop,0)+S.homeless;
 const store=b=>b.type==='granary'||b.type==='palace';const drop=b=>{S.b=S.b.filter(q=>q!==b);dirty=true};
 const realFood=()=>S.b.reduce((a,b)=>a+(store(b)?b.stock:0),0);
-function addFood(n){let left=Math.abs(n);for(const b of S.b)if(store(b)&&left>0){const k=n>0?Math.min(left,Math.max(0,capOf(b)-b.stock)):Math.min(left,b.stock);b.stock+=n>0?k:-k;left-=k}return Math.abs(n)-left}
-function killPop(n){const hs=S.b.filter(b=>b.pop>0).sort((a,b)=>a.hap-b.hap);for(const h of hs){const k=Math.min(n,h.pop);h.pop-=k;n-=k;if(!n)break}}
+const addFood=n=>addTo(S.b,n);function addTo(l,n){let left=Math.abs(n);for(const b of l)if(store(b)&&left>0){const k=n>0?Math.min(left,Math.max(0,capOf(b)-b.stock)):Math.min(left,b.stock);b.stock+=n>0?k:-k;left-=k}return Math.abs(n)-left}
+function killPop(n){const L=[S.b,...parked().map(t=>t.b)].filter(l=>popL(l)),W=L.map(popL),A=W.reduce((a,b)=>a+b,0);n=Math.min(Math.round(n),A);let left=n;L.forEach((l,i)=>{const k=i===L.length-1?left:Math.min(left,Math.round(n*W[i]/A));killIn(l,k);left-=k})}
+function killIn(l,n){const hs=l.filter(b=>b.pop>0).sort((a,b)=>a.hap-b.hap);for(const h of hs){const k=Math.min(n,h.pop);h.pop-=k;n-=k;if(!n)break}}
 const cdist=(a,b)=>{const sa=B[a.type].s/2,sb=B[b.type].s/2;return Math.max(Math.abs(a.x+sa-b.x-sb)-sa-sb,Math.abs(a.y+sa-b.y-sb)-sa-sb)};
 const soldiers=()=>homeSol();
 function grant(type,min,max){
@@ -126,7 +128,7 @@ function popWhy(){const e=empties(),n=popNow();if(e<8)return{why:'บ้าน�
   const a=`บ้านยังว่าง ${e} ที่ `;
   if(realFood()<=n*.5)return{why:a+'แต่คนไม่ย้ายมาเพราะข้าวไม่พอ',fix:foodFix()};
   if(S.hap<=45)return{why:a+'แต่คนไม่ย้ายมาเพราะความสุขต่ำ',fix:'เพิ่มความสุขให้เกิน 45 ก่อน'};
-  if(n>crowdCap()*.85)return{why:a+`แต่ยุคนี้เมืองรับคนได้ราว ${crowdCap()} คน`,fix:'ไม่ต้องสร้างบ้านเพิ่ม ให้พักงานที่ไม่จำเป็น หรือได้ดินแดนเพิ่ม (แห่งละ 12 คน)'};
+  if(n>crowdCap()*.85)return{why:a+`แต่ยุคนี้เมืองรับคนได้ราว ${crowdCap()} คน`,fix:provs(S.civ).length>1?'ขยายไปสร้างเมืองใหม่ในดินแดนอื่น (ปุ่มเมือง) หรือพักงานที่ไม่จำเป็น':'ไม่ต้องสร้างบ้านเพิ่ม ให้พักงานที่ไม่จำเป็น หรือยึดดินแดนเพิ่มแล้วไปสร้างเมืองที่นั่น'};
   return{why:a+'คนกำลังทยอยย้ายเข้ามา',fix:'ไม่ต้องสร้างบ้านเพิ่ม รอสักพัก หรือพักงานที่ไม่จำเป็น'}}
 function foodFix(){const f=S.b.filter(b=>b.type==='farm'&&!b.off);
   if(S.dryNow)return'สร้างบารายต่อกับคลองที่ผ่านนา';
@@ -144,13 +146,13 @@ function assign(){
   for(const w of J)if(w.pri)fill(w,B[w.type].need);
   go(['granary','market','hospital'],1);go(['farm','herd']);go(['temple'],1);go(WORK.filter(t=>!ONE.includes(t)));go(ONE);
   for(const w of J)if(w.jam)w.eff*=1-w.jam;
-  S.idle=hs.reduce((a,h)=>a+h.fr,0);S.cnt={};for(const b of S.b)if(b.on&&(!B[b.type].need||b.wk))S.cnt[b.type]=(S.cnt[b.type]||0)+1;S.nukes=S.b.filter(b=>b.type==='silo').length;
+  S.idle=hs.reduce((a,h)=>a+h.fr,0);S.cnt={};for(const b of S.b)if(b.on&&(!B[b.type].need||b.wk))S.cnt[b.type]=(S.cnt[b.type]||0)+1;for(const t of parked())for(const k in t.sm.cnt)if(t.sm.cnt[k])S.cnt[k]=(S.cnt[k]||0)+t.sm.cnt[k];S.nukes=cnt('silo');
 }
 function waterOf(b){const c=cells(b),any=a=>c.some(k=>a[k]),rain=S.clock<RAIN,dry=S.dryNow;
   const bar=any(net.b2)&&S.b.some(q=>q.type==='baray'&&q.lvl>.05);
   if(dry)return bar?.9:any(net.r1)?.45:.05;
   if(any(net.n2)||bar)return 1;return rain?.45:.05}
-const fert=b=>({steppe:.7,desert:.75}[NAT[S.civ].biome]||1)+.3*cells(b).filter(k=>S.T[k]===3).length/9;
+const fert=b=>({steppe:.7,desert:.75}[bioNow()]||1)+.3*cells(b).filter(k=>S.T[k]===3).length/9;
 const pasture=b=>{let n=0;for(let x=b.x-2;x<b.x+5;x++)for(let y=b.y-2;y<b.y+5;y++)if(inMap(x,y)){const k=I(x,y);if(S.T[k]!==1&&S.T[k]!==2&&!S.G[k]&&(!net.occ[k]||net.occ[k]===b.id))n++}return Math.min(1,n/38)};
 const nearT=(b,t,r)=>{const s=B[b.type].s;for(let x=b.x-r;x<b.x+s+r;x++)for(let y=b.y-r;y<b.y+s+r;y++)if(inMap(x,y)&&S.T[I(x,y)]===t)return true;return false};
 const DIRTY=['mine','factory','power'];
@@ -174,11 +176,11 @@ function step(dt){
   const pw=S.cnt.reactorb?1.6:S.cnt.power?1.3:1,fm=Math.max(.2,1+M('food'));
   for(const b of S.b){
     if(b.flood>0)b.flood-=dt;
-    if((b.type==='farm'||b.type==='herd')&&b.on&&b.flood<=0){b.stock=Math.min(40*E,b.stock+(b.type==='farm'?.85*waterOf(b)*fert(b)*(rain?1.15:.85):(NAT[S.civ].biome==='steppe'?.85:.5)*pasture(b))*b.eff*fm*dt);
+    if((b.type==='farm'||b.type==='herd')&&b.on&&b.flood<=0){b.stock=Math.min(40*E,b.stock+farmRate(b,rain)*fm*dt);
       if(b.stock>=12*(1+S.era*.5)){const g=S.b.filter(q=>store(q)&&q.on&&(q.type==='palace'||q.wk>0)&&q.stock<capOf(q)-5).map(q=>[q,dTo(b,q)]).filter(a=>a[1]>=0).sort((a,c)=>a[1]-c[1])[0];
         if(g){send(b,g[0],'carry',b.stock,'in');b.stock=0}}}
-    if(b.type==='lumber'&&b.on)S.wood+=.42*b.eff*Math.min(1,forest(b)/14)*(1+M('wood'))*dt;
-    if(b.type==='mine'&&b.on)S.iron+=.14*b.eff*(1+M('iron'))*dt;
+    if(b.type==='lumber'&&b.on)S.wood+=.42*resB('lumber')*b.eff*Math.min(1,forest(b)/14)*(1+M('wood'))*dt;
+    if(b.type==='mine'&&b.on)S.iron+=.14*resB('mine')*b.eff*(1+M('iron'))*dt;
     if(b.type==='workshop'&&b.on)S.goods+=.12*b.eff*(1+M('goods'))*dt;
     if(b.type==='factory'&&b.on)S.goods+=.6*b.eff*(1+M('goods'))*pw*dt;
     if(b.type==='market'&&b.on&&b.wk&&b.stock<30*E&&!S.walk.some(w=>w.to===b.id&&w.job==='mk')){const g=S.b.filter(q=>store(q)&&q.on&&q.stock>8).map(q=>[q,dTo(q,b)]).filter(a=>a[1]>=0).sort((a,c)=>a[1]-c[1])[0];
@@ -186,7 +188,7 @@ function step(dt){
     if(b.type==='baray'){const linked=adj(b.x,b.y,4).some(k=>net.river[k]||S.T[k]===1);b.lvl=Math.max(0,Math.min(1,b.lvl+dt*(S.dryNow?-.0025:rain?(linked?.02:.008):-.001)))}
     if(b.type==='house'&&b.pop){const need=b.pop*.02*dt*S.ration;let ok=false;for(const id of b.sup||[]){const m=byId(id);if(m&&m.stock>=need){m.stock-=need;ok=true;break}}b.hunger=ok?Math.max(0,b.hunger-dt*3):b.hunger+dt}
   }
-  const pop=popNow();S.goods=Math.max(0,S.goods-(pop*.0012+luxTax()*.25)*dt);
+  const pop=popAll();S.goods=Math.max(0,S.goods-(pop*.0012+luxTax()*.25)*dt);
   if(S.goods>150&&S.cnt.market){const k=S.goods-150;S.goods=150;S.money+=exportPay(k,dt)}
   S.money=Math.max(0,S.money+S.inc*dt);
   spawnT+=dt;if(spawnT>.55){spawnT=0;commuter()}
@@ -215,14 +217,14 @@ function slow(dt){
     if(h.hap<24&&Math.random()<dt/8&&h.pop){h.pop--;once('leave','ชาวเมืองเริ่มเก็บของย้ายออก','bad')}
     lvTick(h,dt);
     if(h.ill>0)illTick(h,dt);else if(!h.doc&&h.pop>5&&Math.random()<dt*sick*((wet?.0004:.004)+(h.smog?.004:0)))fallIll(h)}
-  S.hap=n?sum/n:0;
+  {let a=sum,k=n;for(const t of parked()){const q=popT(t);a+=t.sm.hap*q;k+=q}S.hap=k?a/k:0}townTick(dt);
   const room=hs.filter(h=>h.on&&h.pop<hc(h)),k0=1+Math.floor(n/300),crowd=Math.max(0,1-n/crowdCap());
   if(room.length){const h=room[Math.random()*room.length|0];if(S.homeless>0){const k=Math.min(3*k0,S.homeless,hc(h)-h.pop);h.pop+=k;S.homeless-=k}
     else if(S.hap>45&&realFood()>popNow()*.5&&Math.random()<dt*(S.hap/170)*(1+M('growth'))*Math.min(1,crowd*2))h.pop=Math.min(hc(h),h.pop+k0)}
   else if(S.homeless>0&&Math.random()<dt/12){S.homeless--;once('gone','คนไร้บ้านบางส่วนเดินทางต่อไปเมืองอื่น','bad')}
-  for(const p of provs(S.civ))if(p!==S.home){const r=PROV[p][4];if(r==='food')addFood(.12*dt*(1+S.era*.5));if(r==='iron')S.iron+=.03*dt*(1+S.era*.3);if(r==='wood')S.wood+=.06*dt}
+  for(const p of provs(S.civ))if(!built(p)){const r=PROV[p][4];if(r==='food')addFood(.12*dt*(1+S.era*.5));if(r==='iron')S.iron+=.03*dt*(1+S.era*.3);if(r==='wood')S.wood+=.06*dt}
   if(S.vassal&&(!alive(S.vassal)||S.nat[S.vassal].war||S.nat[S.vassal].pow<myPow()*.8)){S.vassal=null;note('คุณเลิกส่งบรรณาการแล้ว บ้านเมืองเป็นอิสระอีกครั้ง','good')}
-  if(!S.over){if(popNow()<=0)ending('empty');else if(S.stab<=0&&!S.evt)fall()}
+  if(!S.over){if(popAll()<=0)ending('empty');else if(S.stab<=0&&!S.evt)fall()}
 }
 const once=(k,t,c)=>{if(!S.done[k]){S.done[k]=1;note(t,c)}};
 function events(){
@@ -231,6 +233,7 @@ function events(){
     note(n?`แม่น้ำเอ่อ ท่วมนาและบ้านริมน้ำ ${n} แห่ง`:'แม่น้ำเอ่อล้นตลิ่ง แต่ไม่มีอะไรของคุณติดริมน้ำ',n?'bad':'good')}
   if(P.drought&&c>3&&!S.done.dry){S.done.dry=1;note('ฝนไม่มา คลองจากแม่น้ำแห้ง มีแต่นาที่ต่อกับบารายที่ยังเขียว','bad')}
   if(P.raid&&c>85-early&&!S.done.warn){S.done.warn=1;note(`หน่วยสอดแนมเห็น${P.raid.n} กำลังราว ${P.raid.str} มุ่งหน้ามาทางตะวันออก`,'bad')}
+  if(P.raid&&c>116&&!S.done.raid&&!atHome())homeAgain('ผู้บุกรุกมาถึงเมืองหลวงแล้ว คุณรีบกลับมา');
   if(P.raid&&c>120&&!S.done.raid){S.done.raid=1;raid(P.raid)}
 }
 const walled=b=>!cells(b).some(k=>net.out[k]);
@@ -361,7 +364,7 @@ const LANDC={tropic:{0:['#86a856','#8cae5b','#80a251'],3:['#6f9f58','#75a55d','#
  steppe:{0:['#b3ad66','#b9b36c','#aca65f'],3:['#96a75e','#9cad63','#8fa058'],2:['#8a9250','#848c4b','#909856'],4:['#a29a7c','#a8a082','#9a9275'],1:RIV},
  desert:{0:['#d6bd84','#dbc28a','#d0b67c'],3:['#9aab62','#a0b168','#93a45b'],2:['#b3a866','#ada260','#b9ae6c'],4:['#b59a72','#bba078','#ad926b'],1:RIV}};
 function drawGround(){
-  const stage=Math.min(3,(S.clock%RAIN)/RAIN*4|0),bio=NAT[S.civ].biome,base=CART.ground(S.T,bio);gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,ground.width,ground.height);gg.drawImage(base,0,0);gg.setTransform(2,0,0,2,0,0);gg.imageSmoothingEnabled=false;
+  const stage=Math.min(3,(S.clock%RAIN)/RAIN*4|0),bio=bioNow(),base=CART.ground(S.T,bio,S.at);gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,ground.width,ground.height);gg.drawImage(base,0,0);gg.setTransform(2,0,0,2,0,0);gg.imageSmoothingEnabled=false;
   const water=(x,y)=>!inMap(x,y)||S.T[I(x,y)]===1||wetG(I(x,y)),put=(c,px,py)=>gg.drawImage(c,px-16,py-6,32,23),
     mask=(x,y,same)=>{let m=0;for(let s=0;s<4;s++){const[a,b]=D4[s];if(!same(x+a,y+b))m|=1<<s}return m};
   const isR=(x,y)=>inMap(x,y)&&isRoad(I(x,y)),L=[];
@@ -383,7 +386,7 @@ function blit(n,x,y,fl,a,dz=0){const s=SP(n,NAT[S.civ].style,S.era),[px,py0]=scr
 function wpos(w){const p=Math.max(0,Math.min(w.path.length-1,w.p)),i=Math.floor(p),f=p-i,a=w.path[i],b=w.path[Math.min(i+1,w.path.length-1)];return[(a%N)+((b%N)-(a%N))*f+.5,(a/N|0)+((b/N|0)-(a/N|0))*f+.5]}
 let frame=0;
 const TREES={tropic:['palm','oak','oak','oak','palm'],temperate:['oak','pine','oak','birch','pine'],steppe:['birch','pine','birch','oak','birch'],desert:['palm','palm','oak','palm','birch']};
-const treeOf=(x,y)=>{const r=h2(x,y);return TREES[NAT[S.civ].biome][r%5]+(r/5|0)%3};
+const treeOf=(x,y)=>{const r=h2(x,y);return TREES[bioNow()][r%5]+(r/5|0)%3};
 // ควันจากครัวและปล่อง นก และเงาเมฆ ทำให้เมืองมีชีวิต
 const SMOKE={house:[.6,.5,18,1],workshop:[1.4,.4,24,2],factory:[.5,.2,44,3],mine:[1.4,1.2,20,1],power:[2.2,.8,40,3],armory:[1,1,20,1],palace:[1,3,22,1]};
 function puffs(b,now){const q=SMOKE[b.type];if(!q||b.off||(b.type==='house'?!b.pop||b.id%3:!b.wk&&b.type!=='palace'))return;const[px,py]=scr(b.x+q[0],b.y+q[1]);if(px<-40||py<-20||px>CW+40||py>CH+80)return;const n=q[3]*2+1;for(let i=0;i<n;i++){const t=(now/(q[3]>2?3800:3000)+i/n+b.id*.17)%1;g.fillStyle=`rgba(${q[3]>2?'120,116,112':'226,222,212'},${.34*(1-t)*Math.min(1,t*6)})`;g.beginPath();g.arc(px+Math.sin(t*4+b.id)*2+t*9,py-q[2]-t*(q[3]>2?30:17),1+t*(q[3]>2?6:3.4),0,7);g.fill()}}
@@ -483,6 +486,7 @@ function findAlerts(){
   if(t){const inw=lead.siege,my=Math.round(myPow()),sec=Math.max(1,Math.ceil(secs(lead))),slow=Math.round(delay(lead)),safe=inw||my>=lead.str;
     A.push({k:'raid',sev:safe?6:9,t:`ผู้บุกรุก กำลัง ${lead.str} อีก ${sec} วินาทีถึง${inw?'แนวป้องกัน':B[t.type].n}`,why:safe?(inw?'กำแพงและแม่น้ำปิดครบ ผู้บุกรุกไม่มีทางเข้า':'ทหารของคุณพอจะสู้ได้'):`กำลังป้องกันของคุณคือ ${my} และแนวกำแพงยังมีช่องโหว่${slow?` คลองช่วยถ่วงเวลาไว้ ${slow} วินาที`:''}`,fix:safe?'รอดูผลได้เลย':`เส้นแดงคือทางที่เขาจะเข้า วางกำแพงขวางเส้นนั้น (ทับถนน สะพาน หรือคลองได้) หรือเพิ่มกำลังป้องกันให้ถึง ${lead.str}`,at:[[t.x,t.y,B[t.type].s]]})}
   {const j=jamAlert();if(j)A.push(j)}
+  townAlerts(A);
   if(S.homeless>0)A.push({k:'home',sev:3,t:`คน ${S.homeless} คนไม่มีบ้าน`,why:'บ้านเต็มทุกหลัง หรือบ้านว่างไม่มีถนน',fix:`สร้างบ้านเพิ่ม ${Math.ceil(S.homeless/hcap())} หลังติดถนน`,at:[[24,26,1]]});
   if(S.dryNow)A.push({k:'sun',sev:2,t:'ปีนี้แล้ง',why:'ฝนไม่ตก และคลองจากแม่น้ำแห้ง',fix:'ใช้น้ำจากบาราย และอย่าเพิ่งเพิ่มคน',at:[]});
   if(S.stab<30)A.push({k:'sad',sev:5,t:`บ้านเมืองใกล้ล่มสลาย (มั่นคง ${Math.round(S.stab)})`,why:'ถ้าความมั่นคงถึง 0 คุณจะเสียอำนาจ',fix:'ทำให้คนมีความสุข ชนะศึก หรือสงบศึก',at:[]});
@@ -505,7 +509,7 @@ function closedUI(){
 $('closed').onclick=e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.on){for(const id of t.dataset.on.split(',')){const b=byId(+id);if(b)b.off=false}assign();save();ui()}
   else goAlert({k:'c'+t.dataset.go,at:t.dataset.go.split(',').map(id=>byId(+id)).filter(Boolean).map(b=>[b.x,b.y,B[b.type].s])})};
-function goAlert(q){if(q&&q.go){MT.z=0;return openPanel('map')}if(!q||!q.at.length)return;const i=(alertAt[q.k]=(alertAt[q.k]??-1)+1)%q.at.length,[x,y,n]=q.at[i];center(x+n/2,y+n/2);flash={x,y,s:n,until:Date.now()+3000}}
+function goAlert(q){if(q&&q.go==='city')return openPanel('city');if(q&&q.go){MT.z=0;return openPanel('map')}if(!q||!q.at.length)return;const i=(alertAt[q.k]=(alertAt[q.k]??-1)+1)%q.at.length,[x,y,n]=q.at[i];center(x+n/2,y+n/2);flash={x,y,s:n,until:Date.now()+3000}}
 function alertsUI(){
   const A=raidAlert().concat(findAlerts()),e=$('alerts');shown=A.slice(0,4);
   const h=shown.map((q,i)=>`<button data-i="${i}" class="${q.sev>=4?'hot':''}"><canvas width="17" height="20" data-k="${q.k}"></canvas><span><b>${q.t}${q.at.length>1?` (${q.at.length} แห่ง)`:''}</b><span class="why">${q.why}</span><span class="fix">วิธีแก้: ${q.fix}</span></span></button>`).join('')+(A.length>4?`<p class="d">และอีก ${A.length-4} เรื่อง</p>`:'');
@@ -518,21 +522,21 @@ $('alerts').onkeydown=e=>{if(e.key==='Enter'){const b=e.target.closest('[data-i]
 // ---------- หน้าจอ ----------
 function note(t,c=''){if(c)sfx(c);S.log.push({t,c,at:Date.now()});S.log=S.log.slice(-5);renderLog()}
 function renderLog(){const now=Date.now();const h=S.log.filter(l=>now-l.at<(l.c==='bad'?20000:11000)).map(l=>`<div class="${l.c}">${l.t}</div>`).join('');const e=$('log');if(e._h!==h){e._h=h;e.innerHTML=h}}
-const cnt=t=>S.b.filter(b=>b.type===t).length;
-const has=t=>S.b.some(b=>b.type===t&&(b.wk||!B[t].need)),deals=()=>Object.values(S.nat).filter(o=>o.tr&&!o.dead).length;
+const cnt=t=>S.b.concat(...parked().map(q=>q.b)).filter(b=>b.type===t).length;
+const has=t=>S.b.some(b=>b.type===t&&(b.wk||!B[t].need))||tcnt(t)>0,deals=()=>Object.values(S.nat).filter(o=>o.tr&&!o.dead).length;
 const GOALSET=[
  [['มีบ้าน 6 หลัง',()=>cnt('house')>=6],['สร้างโรงไม้ใกล้ป่า',()=>has('lumber')],['เลือกหัวข้อวิจัย (ปุ่มเทคโนโลยี)',()=>S.res||Object.keys(S.tech).length],
   ['มีนาที่ได้น้ำ หรือทุ่งเลี้ยงสัตว์ รวม 3 แห่ง',()=>S.b.filter(b=>b.type==='farm'&&waterOf(b)>=.9||b.type==='herd').length>=3],['สร้างฉางข้าวและตลาด',()=>has('granary')&&has('market')],
-  ['ทำสนธิสัญญาการค้า (ปุ่มแผนที่เอเชีย)',()=>deals()>0],['เมืองมีคน 80 คน',()=>popNow()>=80],['สร้างสำนักศึกษา',()=>has('school')],['สร้างค่ายทหาร',()=>has('barracks')],
+  ['ทำสนธิสัญญาการค้า (ปุ่มแผนที่เอเชีย)',()=>deals()>0],['เมืองมีคน 80 คน',()=>popAll()>=80],['สร้างสำนักศึกษา',()=>has('school')],['สร้างค่ายทหาร',()=>has('barracks')],
   ['ปิดแนวป้องกันรอบฉาง (กำแพงหรือแม่น้ำ)',()=>S.b.some(b=>b.type==='granary'&&walled(b))],['ขุดบารายไว้รับปีแล้ง',()=>cnt('baray')>0],['ระบายย่านบ้าน ให้ชาวเมืองสร้างเอง',()=>S.Z.includes(1)],['มีบ้านระดับ 2 ขึ้นไป 3 หลัง',()=>S.b.filter(b=>b.hl>0).length>=3]],
- [['เมืองมีคน 150 คน',()=>popNow()>=150],['สร้างท่าเรือ',()=>has('port')],['มีสนธิสัญญาการค้า 3 ฉบับ',()=>deals()>=3],['สร้างป้อมปราการ',()=>has('fort')],['สร้างเวิร์กช็อป 2 แห่ง',()=>cnt('workshop')>=2]],
+ [['เมืองมีคน 150 คน',()=>popAll()>=150],['สร้างท่าเรือ',()=>has('port')],['มีสนธิสัญญาการค้า 3 ฉบับ',()=>deals()>=3],['สร้างป้อมปราการ',()=>has('fort')],['สร้างเวิร์กช็อป 2 แห่ง',()=>cnt('workshop')>=2]],
  [['สร้างมหาวิทยาลัย',()=>has('university')],['สร้างธนาคาร',()=>has('bank')],['มีเทคโนโลยี 20 อย่าง',()=>Object.keys(S.tech).length>=20],['เมืองมีคน 250 คน',()=>popNow()>=250]],
  [['สร้างโรงงานห่างจากบ้าน',()=>has('factory')],['สร้างสถานีรถไฟ',()=>has('station')],['คุมอิทธิพลยุโรปไม่ให้เกิน 40',()=>S.euro<40],['บ้านทุกหลังมีหมอดูแล',()=>S.b.filter(b=>b.type==='house').every(h=>h.doc)]],
  [['สร้างศูนย์วิจัย',()=>has('lab')],['สร้างโรงไฟฟ้า',()=>has('power')||has('reactorb')],['ไม่มีหนี้ต่างชาติ',()=>S.debt<1],['เมืองมีคน 400 คน',()=>popNow()>=400]],
  [['มีเทคโนโลยี 48 อย่าง',()=>Object.keys(S.tech).length>=48],['ความสุข 70',()=>S.hap>=70],['ความไว้ใจเฉลี่ย 50',()=>avgTrust()>=50]]];
 const set=(id,v,low)=>{const e=$(id);if(e.textContent!==v)e.textContent=v;e.classList.toggle('low',!!low)};
 function ui(){
-  const pop=popNow(),food=realFood();
+  townUI();  const pop=popNow(),food=realFood();
   set('sMoney',''+Math.floor(S.money),S.money<30);set('sInc',` ${S.inc<0?'−':'+'}${Math.abs(Math.round(S.inc*ROUND))}/รอบ`,S.inc<0);set('sWood',''+Math.floor(S.wood),S.wood<10);set('sFood',''+Math.round(food+S.missing),food+S.missing<pop*.6);
   set('sIron',''+Math.floor(S.iron));set('sGoods',''+Math.floor(S.goods));set('sStab',''+Math.round(S.stab),S.stab<35);set('sPop',`${pop} / ${S.b.reduce((a,b)=>a+(b.type==='house'?hc(b):0),0)}`,S.homeless>0);set('sIdle',''+(S.idle||0));set('sHap',''+Math.round(S.hap),S.hap<45);set('sArmy',`${soldiers()} (${Math.round(myPow())})`);
   set('cYear',`ปี ${Math.floor(year())}`);set('cEra',`ยุคที่ ${S.era+1} ${ERAS[S.era].n}`);set('cSeason',S.dryNow?'ภัยแล้ง':S.clock<RAIN?'ฤดูฝน':'ฤดูแล้ง');
@@ -619,6 +623,7 @@ const kept=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 let playing=false; // เซฟเฉพาะเกมที่ผู้เล่นเริ่มแล้ว
 function save(){if(playing)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+$('town').onclick=()=>openPanel('city');
 $('mMore').onclick=e=>{const o=$('top').classList.toggle('more');e.currentTarget.textContent=o?'ย่อ':'เพิ่ม';e.currentTarget.setAttribute('aria-expanded',o)};
 // รหัสเซฟ: ข้อความที่คัดลอกไปเก็บหรือเปิดต่อเครื่องอื่นได้
 async function packSave(){const z=new Blob([JSON.stringify(S)]).stream().pipeThrough(new CompressionStream('gzip')),u=new Uint8Array(await new Response(z).arrayBuffer());let t='';for(const c of u)t+=String.fromCharCode(c);return btoa(t)}
