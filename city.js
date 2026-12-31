@@ -69,7 +69,7 @@ const CART=(()=>{
   function palm(x,y,h,lean,g='#5f9a48'){blobSh(x,y,11);const[X,Y]=pt(x,y,0),b=hex('#8a6a45'),c=hex(g);let tx=X,ty=Y;for(let j=0;j<h;j++){tx=X+lean*(j/h)**2;ty=Y-j;for(let i=0;i<3;i++)plot(tx+i-1,ty,b,(j%4<1?.7:1)*(i===0?.8:1.1))}
     for(let k=0;k<9;k++){const a=k/9*Math.PI*2+.2,L=13+k%3*2;for(let i=0;i<L*2;i++){const t=i/(L*2),px=tx+Math.cos(a)*L*t,py=ty+Math.sin(a)*L*.42*t-5*t+11*t*t;for(let q=0;q<4;q++)plot(px+(q%2?1:0),py+q*(1-t*.6),c,(Math.sin(a)<0?.72:1)*(q===0?1.28:q===3?.7:.95))}}for(let q=0;q<3;q++)plot(tx+q*2-2,ty+3,hex('#c98a3c'))}
   function pine(x,y,h,r){blobSh(x,y,r+1);trunk(x,y,8,3);const[X,Y]=pt(x,y,0),c=hex('#4f7d50');for(let j=0;j<h;j++){const t=j/h,k=r*(1-t)*(1-.32*((t*4)%1))+1;for(let i=-k;i<k;i++){const n=nh(X+i|0,j);plot(X+i,Y-6-j+Math.abs(i)*.22,c,(i<-k*.2?.72:i>k*.35?1.2:.98)*(((t*4)%1)<.14?.72:1)+(n-.5)*.2)}}}
-  function bake(name,n,up,draw){const m=14,w=(n*32+m*2)*2,h=(n*16+up+16)*2,ax=(n*16+m)*2,ay=(up+8)*2;buf(w,h,ax,ay);draw({P:box,gable,tower,at,rev,leaf,trunk,palm,pine,tri,pt,blobSh,hex});
+  function bake(name,n,up,draw){const m=14,w=(n*32+m*2)*2,h=(n*16+up+16)*2,ax=(n*16+m)*2,ay=(up+8)*2;buf(w,h,ax,ay);draw({plot,vn,P:box,gable,tower,at,rev,leaf,trunk,palm,pine,tri,pt,blobSh,hex});
     const d=Q.d,s=Q.s,o=!/^(wall|gate)/.test(name),E=[];if(o)for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;if(d[i+3])continue;const j=d[i-1]?i-4:d[i+7]?i+4:d[i+w*4+3]?i+w*4:d[i-w*4+3]?i-w*4:-1;if(j>=0)E.push(i,d[j]*.3,d[j+1]*.28,d[j+2]*.3)}
     for(let i=0;i<E.length;i+=4){d[E[i]]=E[i+1];d[E[i]+1]=E[i+2];d[E[i]+2]=E[i+3];d[E[i]+3]=205}
     for(let i=0;i<w*h;i++)if(s[i]&&d[i*4+3]<205){d[i*4]=18;d[i*4+1]=20;d[i*4+2]=30;d[i*4+3]=70}
@@ -94,25 +94,26 @@ const CART=(()=>{
 
   // ---- พื้นธรรมชาติทั้งแผนที่ คำนวณทีละจุด แล้วซ่อมเฉพาะช่องที่เปลี่ยน
   let base=null,bT=null,bKey='',bId=null;const KEEP=new Map();
+  function depth(T){const d=new Uint8Array(N*N).fill(9),q=[];for(let k=0;k<N*N;k++)if(T[k]!==1){d[k]=0;q.push(k)}for(let h=0;h<q.length;h++){const k=q[h],x=k%N,y=k/N|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inMap(x+a,y+b)&&d[k+a+b*N]>d[k]+1){d[k+a+b*N]=d[k]+1;q.push(k+a+b*N)}}return d}
   function paintBase(T,biome,x0,y0,x1,y1){
-    const N2=N,OXX=N*32+8,g=base.getContext('2d'),W=x1-x0,H=y1-y0,I0=new ImageData(W,H),d=I0.data,LC=LANDC[biome],cs=[0,1,2,3,4].map(t=>LC[t].map(hex)),lush=hex(biome==='desert'?'#b9b16e':biome==='steppe'?'#a9ad60':'#7fa552'),dryc=hex(biome==='desert'?'#e3cc96':biome==='steppe'?'#c6ba78':'#a7b565'),sand=hex(biome==='temperate'?'#cdb98a':'#dcc48e');
+    const N2=N,OXX=N*32+8,g=base.getContext('2d'),W=x1-x0,H=y1-y0,I0=new ImageData(W,H),d=I0.data,LC=LANDC[biome],cs=[0,1,2,3,4,5].map(t=>LC[t].map(hex)),DP=depth(T),lush=hex(biome==='desert'?'#b9b16e':biome==='steppe'?'#a9ad60':'#7fa552'),dryc=hex(biome==='desert'?'#e3cc96':biome==='steppe'?'#c6ba78':'#a7b565'),sand=hex(biome==='temperate'?'#cdb98a':'#dcc48e');
     const S4=4,gw=(W>>2)+2,gh=(H>>2)+2,wx=new Float32Array(gw*gh),wy=new Float32Array(gw*gh),pa=new Float32Array(gw*gh);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const X=x0+i*4,Y=y0+j*4,k=j*gw+i;wx[k]=(vn(X/38,Y/22)-.5)*.75+(vn(X/13,Y/8)-.5)*.3;wy[k]=(vn(X/38+50,Y/22)-.5)*.75+(vn(X/13+50,Y/8)-.5)*.3;pa[k]=vn(X/120+9,Y/70)*.65+vn(X/34,Y/20+30)*.35}
     const soil=[hex('#7a5a3a'),hex('#5e4430'),hex('#8c6a44')];
     for(let j=0;j<H;j++){const Y=y0+j,q=(Y+.5)/16;for(let i=0;i<W;i++){const X=x0+i,rr=(X+.5-OXX)/32,u=(rr+q)/2,v=(q-rr)/2,o=(j*W+i)*4;
       if(u<0||v<0||u>=N2||v>=N2){const uu=Math.min(u,N2-.001),b=Y-(Math.abs(rr)/-1+N2*2)*16;if(Math.abs(rr)<N2&&b>=0&&b<14){const c=soil[b<2?2:(b/4+nh(X>>3,0)|0)%2],m=(rr<0?.78:1)*(.92+nh(X,Y)*.12);d[o]=c[0]*m;d[o+1]=c[1]*m;d[o+2]=c[2]*m;d[o+3]=255}continue}
       const k4=(j>>2)*gw+(i>>2),fx=(i&3)/4,fy=(j&3)/4,L=(A)=>A[k4]*(1-fx)*(1-fy)+A[k4+1]*fx*(1-fy)+A[k4+gw]*(1-fx)*fy+A[k4+gw+1]*fx*fy;
-      const U=u-.5+L(wx),V=v-.5+L(wy),a=Math.floor(U),b=Math.floor(V),f=U-a,h=V-b,p=L(pa);let w=0,R=0,G=0,B0=0,sw=0,fo=0,ro=0;
-      for(let t=0;t<4;t++){const cx=cl(a+(t&1),0,N2-1),cy=cl(b+(t>>1),0,N2-1),q1=(t&1?f:1-f)*(t>>1?h:1-h),ty=T[cy*N2+cx];if(ty===1){w+=q1;continue}const c=cs[ty][1];R+=c[0]*q1;G+=c[1]*q1;B0+=c[2]*q1;sw+=q1;if(ty===2)fo+=q1;if(ty===4)ro+=q1}
+      const U=u-.5+L(wx),V=v-.5+L(wy),a=Math.floor(U),b=Math.floor(V),f=U-a,h=V-b,p=L(pa);let w=0,R=0,G=0,B0=0,sw=0,fo=0,ro=0,dp=0,du=0;
+      for(let t=0;t<4;t++){const cx=cl(a+(t&1),0,N2-1),cy=cl(b+(t>>1),0,N2-1),q1=(t&1?f:1-f)*(t>>1?h:1-h),ty=T[cy*N2+cx];if(ty===1){w+=q1;dp+=q1*DP[cy*N2+cx];continue}const c=cs[ty][1];R+=c[0]*q1;G+=c[1]*q1;B0+=c[2]*q1;sw+=q1;if(ty===2)fo+=q1;if(ty===4)ro+=q1;if(ty===5)du+=q1}
       const n=nh(X,Y);let r1,g1,b1,m;
-      if(w>.5){const D=cl((w-.5)*2,0,1),z=wave(X,Y,1),c=mix([112,186,190],[46,124,154],Math.pow(D,.7));m=w<.545?1.16:z>1.05?1.13:z;r1=c[0];g1=c[1];b1=c[2]}
-      else{const iv=1/(sw||1);r1=R*iv;g1=G*iv;b1=B0*iv;const e=cl((p-.5)*2.4,-1,1)*(1-ro),c=e>0?lush:dryc,z=Math.abs(e)*.5;r1+=(c[0]-r1)*z;g1+=(c[1]-g1)*z;b1+=(c[2]-b1)*z;m=n<.06?1.1:n>.94?.88:.97+n*.05;m*=1-fo*.1;if(ro>.3){const cr=vn(X/6,Y/3);if(cr>.66)m*=.84;else if(cr<.25)m*=1.1}
+      if(w>.5){const D=cl((w-.5)*2,0,1),z=wave(X,Y,1),c=mix([112,186,190],[46,124,154],Math.pow(D,.7));m=w<.545?1.16:z>1.05?1.13:z;r1=c[0];g1=c[1];b1=c[2];const q9=cl((dp/w-2)/3.5,0,1)*.62;r1+=(24-r1)*q9;g1+=(72-g1)*q9;b1+=(118-b1)*q9}
+      else{const iv=1/(sw||1);r1=R*iv;g1=G*iv;b1=B0*iv;const e=cl((p-.5)*2.4,-1,1)*(1-ro)*(1-du),c=e>0?lush:dryc,z=Math.abs(e)*.5;r1+=(c[0]-r1)*z;g1+=(c[1]-g1)*z;b1+=(c[2]-b1)*z;m=n<.06?1.1:n>.94?.88:.97+n*.05;m*=1-fo*.1;if(du>.3)m*=.96+Math.sin((X*.35+Y*1.1)/5+vn(X/30,Y/18)*9)*.045*du;if(ro>.3){const cr=vn(X/6,Y/3);if(cr>.66)m*=.84;else if(cr<.25)m*=1.1}
         if(w>.3){const z2=cl((w-.3)/.1,0,1);r1+=(sand[0]-r1)*z2;g1+=(sand[1]-g1)*z2;b1+=(sand[2]-b1)*z2;if(w>.46)m*=.84}}
       d[o]=r1*m;d[o+1]=g1*m;d[o+2]=b1*m;d[o+3]=255}}
     g.putImageData(I0,x0,y0);
     // กอหญ้า ดอกไม้ ก้อนหิน พุ่มไม้
     const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)},FL=biome==='desert'?['#e9a04a','#f4e2a0']:['#f6d6e2','#fff3c0','#e98ba4','#f2f2ff'];
     for(let y=0;y<N2;y++)for(let x=0;x<N2;x++){const px=OXX+(x-y)*32,py=(x+y)*16;if(px<x0-32||px>x1+32||py<y0-32||py>y1)continue;const t=T[y*N2+x];if(t===1)continue;const col=LC[t][1],dk=shade(col,.72),lt=shade(col,1.25);
-      for(let i=0;i<(t===2?10:t===3?6:t===0?3:3);i++){const a=.08+nh(x*31+i,y*17)*.84,b=.08+nh(y*29+i,x*13+5)*.84,X=px+(a-b)*32,Y=py+(a+b)*16,s=nh(x+i*7,y+i*3);
+      for(let i=0;i<(t===2?10:t===3?6:t===5?1:3);i++){const a=.08+nh(x*31+i,y*17)*.84,b=.08+nh(y*29+i,x*13+5)*.84,X=px+(a-b)*32,Y=py+(a+b)*16,s=nh(x+i*7,y+i*3);
         if([[1,0],[-1,0],[0,1],[0,-1]].some(([p,q])=>T[(y+q)*N2+x+p]===1)&&s>.3){if(s>.75){for(let q=0;q<4;q++)R(X+q*2-3,Y-6-q%2*2,1,7,q%2?'#7f9a4a':'#5f7f3c')}continue}
         if(t===4||s>.965){R(X-2,Y-2,5,3,'#6f6a5c');R(X-2,Y-3,4,2,'#aca793');R(X-1,Y-3,2,1,'#cfcab6')}else if(s>.86&&t!==2&&(x*7+y*3)%5<2){R(X,Y-3,1,3,dk);R(X-1,Y-5,3,2,FL[(x+y*3+i)%FL.length]);R(X,Y-5,1,1,'#ffe07a')}
         else{R(X,Y-4,1,4,dk);R(X-2,Y-2,1,2,dk);R(X+2,Y-3,1,3,lt);R(X+1,Y-5,1,3,lt)}}}}

@@ -2,7 +2,10 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#1b2e29">
 <title>บัลลังก์แห่งเอเชีย</title>
 <meta name="claude:search" content="เกมสร้างเมืองและปกครองประเทศแบบพิกเซล 2.5D เลือก 1 ใน 18 อารยธรรมเอเชีย วางผังเมือง ประชุมขุนนาง ทำการทูตและสงคราม ตั้งแต่ปี 1206 ถึง 2000 Pixel-art isometric city builder and grand strategy game set in Asia, in Thai.">
@@ -23,7 +26,7 @@
   <div class="stat"><b id="sHap"></b><span>ความสุข</span></div>
   <div class="stat opt"><b id="sArmy"></b><span>ทหาร<i> (กำลังป้องกัน)</i></span></div>
   <div class="stat" title="ถ้าถึง 0 คุณจะเสียอำนาจ"><b id="sStab"></b><span><i>ความ</i>มั่นคง</span></div>
-  <nav id="menu"><button data-p="map">แผนที่<i>เอเชีย</i></button><button data-p="tech">เทคโน<i>โลยี</i></button><button data-p="gov"><i>การ</i>ปกครอง</button><button data-p="fam">ราชวงศ์</button><button data-p="bank">คลัง</button><button data-p="snd">เสียง</button><button id="mNew">เกมใหม่</button><button id="mMore" aria-expanded="false">เพิ่ม</button></nav>
+  <nav id="menu"><button data-p="map">แผนที่<i>เอเชีย</i></button><button data-p="tech">เทคโน<i>โลยี</i></button><button data-p="gov"><i>การ</i>ปกครอง</button><button data-p="fam">ราชวงศ์</button><button data-p="bank">คลัง</button><button data-p="snd">เสียง</button><button id="mNew">เกมใหม่</button><button id="mCall">เปิดประชุมเลย</button><button id="mFull">เล่นเต็มจอ</button></nav>
 </header>
 
 <div id="clock">
@@ -35,6 +38,7 @@
     <button data-speed="0" title="หยุด (เว้นวรรค)">หยุด</button>
     <button data-speed="1">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
   </div>
+  <div class="ph"><button id="play"></button><button id="spd" aria-label="ความเร็ว"></button><button id="mMap">แผนที่</button><button id="mMore" aria-expanded="false">เมนู</button></div>
   <button id="callNow">เปิดประชุม<i>เลย</i></button>
 </div>
 
@@ -64,6 +68,7 @@
 <script src="navy.js"></script>
 <script src="atlas.js"></script>
 <script src="meet.js"></script>
+<script src="terrain.js"></script>
 <script src="towns.js"></script>
 <script src="sound.js"></script>
 <script src="game.js"></script>

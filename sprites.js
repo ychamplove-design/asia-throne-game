@@ -113,3 +113,18 @@ function drawHall(cv,sel){
     if(k==='gen')PX(g,x+15,40,'#d9d9cf',2,58);if(k==='tre')PX(g,x-6,84,'#e6b34e',16,8);if(k==='pri')PX(g,x,69,'#d9d3c0',4,9);if(k==='civ')PX(g,x-5,82,'#5bb0cf',14,4);
     if(sel===k)PX(g,x-1,44,'#f07f9f',6,5)}
 }
+
+// ภูเขาใหญ่ปั้นจากความสูงจริง: สันเขา ร่องน้ำ แสงด้านขวา ยอดหิมะ และภูเขาไฟ
+{const mount=(n,H,rock,o,v)=>({plot,vn,pt,blobSh,hex,leaf})=>{const Q=n*44,hf=new Float32Array((Q+1)*(Q+1)),px=.5+(v-1)*.05,py=.5-(v-1)*.04,sd=v*23+n*7;
+  for(let j=0;j<=Q;j++)for(let i=0;i<=Q;i++){const u=i/Q,w=j/Q,dx=(u-px)*2,dy=(w-py)*2,d=Math.hypot(dx,dy)*(.94+vn(i/19+sd,j/19)*.24),e=Math.min(u,w,1-u,1-w),a=Math.atan2(dy,dx),r1=Math.abs(vn(Math.cos(a)*3+sd,Math.sin(a)*3+d*1.3)-.5)*2,r2=Math.abs(vn(i/9+sd*2,j/9)-.5)*2;
+    let t=Math.max(0,1-d);const second=v===1?0:Math.max(0,1-Math.hypot(u-(v?.7:.3),w-(v?.36:.62))*4.2)*.55;t=Math.max(o.fire?Math.pow(t,1.1):Math.pow(t,.92),second);let h=t*H*(1-(1-t)*(.42*r1+.2*r2))+t*(vn(i/4,j/4)-.5)*9;if(o.fire&&d<.12)h=Math.min(h,H*.74-(.12-d)*160);hf[j*(Q+1)+i]=h*Math.min(1,e*9)}
+  blobSh(n/2,n/2+.12,n*26);const C=rock.map(hex),ice=hex('#f3f6fa'),grass=hex(o.grass),lava=hex('#f08a34');
+  for(let s=0;s<=Q*2-2;s++)for(let i=Math.max(0,s-Q+1);i<=Math.min(Q-1,s);i++){const j=s-i,k=j*(Q+1)+i,h=hf[k];if(h<1)continue;const gx=hf[k+1]-h,gy=hf[k+Q+1]-h,[X,Y]=pt(i/Q*n,j/Q*n,0),z=h/H,nn=vn(i/5,j/5);
+    let m=1-(gx*.15-gy*.13),c=C[(z*3+nn*1.2|0)%C.length];m=m<.52?.52:m>1.34?1.34:m;m=Math.round(m*9)/9*(.96+nn*.08);
+    if(z<.2+nn*.16)c=grass;if(o.snow&&z>.5+nn*.2-(gx>0?.05:0)&&Math.abs(gx)+Math.abs(gy)<11){c=ice;m=m<.8?.76:m<1?.9:1.02}
+    if(o.fire){const d=Math.hypot(i/Q-px,j/Q-py)*2;if(d<.085){c=lava;m=1+nn*.2}else if(Math.abs(i/Q-px-.02-(vn(j/8,3)-.5)*.05)<.007&&j/Q>py&&j/Q<py+.26){c=lava;m=.95}}
+    const drop=Math.max(4,Math.min(16,Math.abs(gx)+Math.abs(gy)+3));for(let q=0;q<drop;q++)plot(X,Y-h+q,c,m);plot(X+1,Y-h,c,m);plot(X+1,Y-h+1,c,m)}
+  for(let i=0;i<n*4;i++){const a=(i*37+v*11)%97/97,b=(i*53+v*29)%89/89;if(Math.max(Math.abs(a-.5),Math.abs(b-.5))>.36&&a+b>.7)leaf(a*n*.94+.1,b*n*.94+.1,3,6+i%4,o.grass==='#8f8c5c'?'#7f8d50':'#5d9a4c',i)}};
+ const R1=['#8a8172','#9b917f','#aca28f','#bdb4a1'],R2=['#7d8088','#8d9097','#9fa1a5','#b2b3b4'],R3=['#5a4a45','#665550','#74625b','#7f6d64'];
+ for(let v=0;v<3;v++){sprite('peak'+v,3,64,mount(3,94+v*15,R1,{grass:'#7f9a55'},v));sprite('dryp'+v,3,64,mount(3,90+v*15,['#8f7a60','#a58d6e','#b9a07d','#c9b28c'],{grass:'#c4a977'},v));sprite('snow'+v,3,78,mount(3,120+v*15,R2,{snow:1,grass:'#8f8c5c'},v))}
+ sprite('volcano',6,120,mount(6,215,R3,{fire:1,grass:'#5f8a45'},1))}
