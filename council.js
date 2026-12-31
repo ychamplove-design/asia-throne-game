@@ -74,34 +74,40 @@ const MATTERS={};
 POOL.forEach(([id,m,a,b,title,say,L,H,def,o,cond,lie])=>MATTERS[id]={m,a,b,title,say,L,H,def,o,cond,lie});
 // เลือกชาติที่เกี่ยวข้องกับเรื่อง
 function pickN(near){const c=(near?neighborsOf(S.civ):Object.keys(S.nat)).filter(n=>n!=='free'&&S.nat[n]&&!S.nat[n].dead&&!NAT[n].eu&&!S.nat[n].war&&(!near||!S.nat[n].ally));return c.length?rnd(c):null}
-const fill=(t,q)=>String(t).replace(/\{n\}/g,q&&q.n?NAT[q.n].n:'เพื่อนบ้าน');
+const fill=(t,q)=>String(t).replace(/\{n\}/g,q&&q.n?NAT[q.n].n:'เพื่อนบ้าน').replace(/\{v\}/g,q&&q.v||'หลาย');
 
 function pickAgenda(){
-  const ok=POOL.map(p=>p[0]).filter(id=>{const x=MATTERS[id];return S.era>=x.a&&S.era<=x.b&&(S.used[id]===undefined||S.round-S.used[id]>9)});
-  const out=[],mins=new Set();ok.sort((a,b)=>(S.used[a]??-R01()*60)-(S.used[b]??-R01()*60)+(R01()-.5)*8);
-  if(ok.includes('grain')&&MATTERS.grain.cond())ok.unshift('grain');if(ok.includes('omen')&&S.nextDry)ok.unshift('omen');
-  for(const id of ok){if(out.length>=2)break;if(out.some(q=>q.id===id))continue;const x=MATTERS[id];if(mins.has(x.m))continue;let n=null;if(x.cond){n=x.cond();if(!n)continue}
-    const l=x.lie?x.lie():R01()<lieChance(x.m),q={id,l,n:typeof n==='string'?n:null,done:null,seen:S.min[x.m].spy===2};if(l)S.min[x.m].lied=1;q.say=fill(typeof x.say==='function'?x.say():x.say,q);out.push(q);mins.add(x.m);S.used[id]=S.round}
+  const out=[],mins=new Set(),max=R01()<.4?3:2;
+  const take=(id,n,v)=>{const x=MATTERS[id];if(out.some(q=>q.id===id)||mins.has(x.m))return false;const l=x.lie?x.lie():R01()<lieChance(x.m),o=lastOf(id),q={id,l,n:n||null,v:v||'',done:null,seen:S.min[x.m].spy===2};if(o)q.old={y:o.y,c:o.c};
+    if(l)S.min[x.m].lied=1;q.say=fill(typeof x.say==='function'?x.say():x.say,q);out.push(q);mins.add(x.m);S.used[id]=S.round;return true};
+  // เรื่องที่ค้างจากการตัดสินใจก่อนหน้ามาก่อน แล้วเรื่องจากสภาพเมืองจริง แล้วเรื่องที่ยังไม่เคยเจอ
+  S.chain=S.chain.filter(c=>!(c.r<=S.round&&out.length<2&&MATTERS[c.id]&&take(c.id,c.n&&alive(c.n)?c.n:null,c.v)));
+  const gap=k=>POOL.map(p=>p[0]).filter(id=>{const x=MATTERS[id];return!CHS.has(id)&&S.era>=x.a&&S.era<=x.b&&(S.used[id]===undefined||S.round-S.used[id]>k)});
+  let ok=gap(26);if(ok.length<10)ok=[...new Set(ok.concat(gap(14)))];
+  const w={};for(const id of ok)w[id]=(S.used[id]===undefined?0:60)+R01()*40-(NOWS.has(id)?25:0);ok.sort((a,b)=>w[a]-w[b]);
+  if(ok.includes('omen')&&S.nextDry)ok.unshift('omen');if(MATTERS.grain.cond()&&S.round-(S.used.grain??-99)>9)ok.unshift('grain');
+  for(const id of ok){if(out.length>=max)break;const x=MATTERS[id];let c=null;if(x.cond){c=x.cond();if(!c)continue}take(id,typeof c==='string'?c:null,c&&c.v)}
   return out}
 function forceMax(){let f=3;const r=S.ruler;if(r.sick)f-=r.sick;if(S.reg==='anarchy')f--;if(S.reg==='constit'&&Math.max(...S.pow)>40)f--;return Math.max(1,f)}
 function openCouncil(){
   if(S.council||S.over||S.evt)return;
   const rep=[];for(const k in S.min)if(S.min[k].spy===1){S.min[k].spy=2;rep.push(k)}
-  S.undo=null;S.council={force:forceMax(),max:forceMax(),rep,m:pickAgenda()};select(null);setTool(null);closePanel();save();renderCouncil();
+  S.undo=null;S.council={since:1,force:forceMax(),max:forceMax(),rep,m:pickAgenda()};select(null);setTool(null);closePanel();save();renderCouncil();
 }
 const needF=q=>S.ruler.fear===MATTERS[q.id].m?2:1;
 const optCost=o=>o[2]&&o[2].m<0?-o[2].m*(1+S.era*.6):0;
 const costOK=o=>S.money>=optCost(o);
-function decide(q,j){const x=MATTERS[q.id],o=x.o[j];q.done=j;applyE(o[2],q);if(q.l&&o[3])applyE(o[3],q);if(o[4])o[4](q.l)}
+function decide(q,j,by){const x=MATTERS[q.id],o=x.o[j];q.done=j;curQ=q;const h=record({id:q.id,t:titleOf(q),c:o[0],by:by||0,out:outOf(q.id,j),tru:q.l&&(q.seen||R01()<.7)?fill(x.L,q):''},q.n,()=>{applyE(o[2],q);if(q.l&&o[3])applyE(o[3],q);if(o[4])o[4](q.l)});q.fx=h.fx;q.more=h.more;curQ=null}
 function renderCouncil(){
   const c=S.council,el=$('modal'),rep=REG[S.reg].rep;el.hidden=false;const mName=k=>`${MIN[k].t} ${S.min[k].n}`;
   el.innerHTML=`<div class="sheet"><canvas id="hall"></canvas><div class="in">
   <h2>${rep?'ประชุมคณะรัฐมนตรี':'ว่าราชการ'} ปี ${Math.floor(year())}</h2>
   <p>เหลือแรง <b class="truth">${c.force}</b> จาก ${c.max}${S.ruler.sick?' (คุณป่วยอยู่)':''} เรื่องที่คุณไม่ตัดสิน เจ้าของเรื่องจะตัดสินแทน และตัดสินแล้วย้อนไม่ได้</p>
   ${c.rep.map(k=>{const o=S.min[k];return`<p class="truth">สายลับกลับมา: ${mName(k)} ภักดี ${Math.round(o.loy)} ทะเยอทะยาน ${Math.round(o.amb)} ${o.lied||(k==='tre'&&S.corrupt)?'และเคยโกหกคุณ':'ยังไม่พบว่าเคยโกหก'}</p>`}).join('')}
-  ${c.m.map((q,i)=>{const x=MATTERS[q.id],nf=needF(q);return`<section class="matter"><h3>${x.title}</h3><blockquote>${mName(x.m)}: ${q.say}</blockquote>
+  ${sinceHTML()}
+  ${c.m.map((q,i)=>{const x=MATTERS[q.id],nf=needF(q);return`<section class="matter"><h3>${titleOf(q)}</h3>${CHS.has(q.id)?'<p class="d">เรื่องต่อเนื่องจากที่คุณเคยตัดสินไว้</p>':''}${q.old?`<p class="d">เรื่องแบบนี้เคยเข้ามาในปี ${q.old.y} ครั้งนั้นเลือก “${q.old.c}”</p>`:''}<blockquote>${mName(x.m)}: ${q.say}</blockquote>
    ${q.seen?`<p class="truth">ความจริง: ${fill(q.l?x.L:x.H,q)}</p>`:''}${nf>1&&q.done===null?`<p class="r">คุณ${FEAR[x.m]} เรื่องนี้จึงใช้ 2 แรง</p>`:''}
-   ${q.done!==null?`<p class="g">คุณตัดสินแล้ว: ${x.o[q.done][0]}</p>`:`<div class="opts">${x.o.map((o,j)=>`<button data-m="${i}" data-o="${j}" ${c.force<nf||!costOK(o)?'disabled':''}><b>${o[0]}</b><small>${[showE(o[2],q),fill(o[1],q)].filter(Boolean).join(' · ')||'ดูไม่ออกว่าจะเกิดอะไร'}</small></button>`).join('')}</div>
+   ${q.done!==null?`<p class="g">คุณตัดสินแล้ว: ${x.o[q.done][0]}</p>${fxHTML(q.fx)}${q.more?'<p class="d">ผลอีกส่วนจะตามมาภายหลัง</p>':''}`:`<div class="opts">${x.o.map((o,j)=>`<button data-m="${i}" data-o="${j}" ${c.force<nf||!costOK(o)?'disabled':''}><b>${o[0]}</b><small>${[showE(o[2],q),fill(o[1],q)].filter(Boolean).join(' · ')||'ดูไม่ออกว่าจะเกิดอะไร'}</small></button>`).join('')}</div>
    ${q.seen?'':`<div class="acts"><button data-d="${i}" ${c.force<2?'disabled':''}>ปลอมตัวออกไปดูเอง (2 แรง)</button></div>`}`}</section>`}).join('')}
   <div class="mins">${Object.keys(MIN).map(k=>{const o=S.min[k];return`<div><b>${mName(k)}</b><br><span class="d">${o.spy===2?`ภักดี ${Math.round(o.loy)} ทะเยอทะยาน ${Math.round(o.amb)}`:o.loy<35?'หลบตาคุณ':o.loy<60?'พูดสุภาพผิดปกติ':'สบตาคุณตรงๆ'}</span>
    <div class="acts"><button data-s="${k}" ${c.force<1||o.spy?'disabled':''}>${o.spy===1?'สายลับออกไปแล้ว':o.spy===2?'รู้ความลับแล้ว':'ส่งสายลับ (1)'}</button><button data-r="${k}" ${c.force<2?'disabled':''}>วางอุบาย (2)</button></div></div>`}).join('')}</div>
@@ -123,11 +129,11 @@ function ruse(k){
 }
 function closeCouncil(){
   const c=S.council;closePanel();
-  c.m.forEach(q=>{if(q.done===null){const x=MATTERS[q.id];let j=x.def;if(!costOK(x.o[j]))j=2;if(!costOK(x.o[j]))return;decide(q,j);note(`${MIN[x.m].t}ตัดสินเอง: ${x.o[j][0]}`,'bad')}});
+  c.m.forEach(q=>{if(q.done===null){const x=MATTERS[q.id];let j=x.def;if(!costOK(x.o[j]))j=2;if(!costOK(x.o[j]))return;decide(q,j,MIN[x.m].t);note(`${MIN[x.m].t}ตัดสินเอง: ${x.o[j][0]}`,'bad')}});
   S.pow.forEach((v,i)=>{if(v>45){pay(80*(1+S.era));mood(-4);note(`ฝ่าย${FAC[i]}มีอำนาจล้นมือ และเรียกเงินจากคลัง`,'bad')}if(v<5){S.stab-=5;note(`ฝ่าย${FAC[i]}ไม่มีที่ยืน และเริ่มซ่องสุมกำลัง`,'bad')}});
   const coup=S.min.gen.loy<20&&S.pow[1]>30||(S.reg==='half'&&S.pow[1]>26&&R01()<.12);
   if(coup){pay(S.money*.4);S.stab-=14;loy('gen',15);note('ทหารล้อมศูนย์กลางอำนาจหนึ่งคืน คุณต้องจ่ายเงินก้อนใหญ่ให้เขากลับค่าย','bad')}
-  S.council=null;$('modal').hidden=true;$('modal').innerHTML='';nextRound();
+  S.lastC={pop:popAll(),money:S.money,hap:S.hap,stab:S.stab};S.council=null;$('modal').hidden=true;$('modal').innerHTML='';nextRound();
 }
 
 // ---------- เปลี่ยนการปกครอง ----------
@@ -203,11 +209,13 @@ const EVENTS=[
 ];
 function openEvent(q){
   S.evt=q;const el=$('modal');el.hidden=false;setTool(null);select(null);closePanel();
-  const E=q.k==='ev'?EVENTS.find(e=>e[1]===q.id):null,o=E?E[4]:q.o||[['รับทราบ',null]];
+  const E=evDef(q),o=E.o;
   const bad=o.every(x=>x[1]&&S.money<optCost([0,0,x[1]]));
-  el.innerHTML=`<div class="sheet small"><canvas id="pic"></canvas><div class="in"><h2>${E?E[2]:q.t}</h2><p class="d">ปี ${Math.floor(year())}</p><p>${fill(E?E[3]:q.s,q)}</p><div class="opts one">${o.map((x,i)=>`<button data-i="${i}" ${!bad&&x[1]&&S.money<optCost([0,0,x[1]])?'disabled':''}><b>${x[0]}</b><small>${showE(x[1],q)}</small></button>`).join('')}</div></div></div>`;
-  drawPic($('pic'),E?E[1]:q.pic||'info');
+  el.innerHTML=`<div class="sheet small"><canvas id="pic"></canvas><div class="in"><h2>${E.t}</h2><p class="d">ปี ${Math.floor(year())}</p>${q.src?`<p class="d">ผลจากปี ${q.src.y} เรื่อง “${q.src.t}” ที่เลือก “${q.src.c}”</p>`:''}<p>${fill(E.s,q)}</p>${q.fx?fxHTML(q.fx):''}<div class="opts one">${o.map((x,i)=>`<button data-i="${i}" ${!bad&&x[1]&&S.money<optCost([0,0,x[1]])?'disabled':''}><b>${x[0]}</b><small>${showE(x[1],q)}</small></button>`).join('')}</div></div></div>`;
+  drawPic($('pic'),E.pic);
   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pickEvent(+b.dataset.i));el.querySelector('[data-i]').focus({preventScroll:true});
 }
-function pickEvent(i){const q=S.evt;if(!q)return;const E=q.k==='ev'?EVENTS.find(e=>e[1]===q.id):null,o=E?E[4]:q.o||[['รับทราบ',null]],x=o[i];S.evt=null;$('modal').hidden=true;$('modal').innerHTML='';if(x[1])applyE(x[1],q);if(x[2])x[2](q);if(q.act)ACT[q.act](i,q);save()}
+function pickEvent(i){const q=S.evt;if(!q)return;const E=evDef(q),x=E.o[i];S.evt=null;$('modal').hidden=true;$('modal').innerHTML='';
+  const run=()=>{if(x[1])applyE(x[1],q);if(x[2])x[2](q);if(q.act)ACT[q.act](i,q)};
+  if(E.o.length>1&&q.act!=='fall'){const out=typeof x[3]==='string'?x[3]:'',h=record({t:E.t,c:x[0],by:0,out,tru:''},q.n,run),fx=h.fx.slice(0,4).map(f=>f[0]).join(' · ');note(`${out||`${E.t}: ${x[0]}`}${fx?` (${fx})`:''}`)}else run();save()}
 function dueEvents(){const y=year();for(const e of EVENTS)if(y>=e[0]&&!S.evd[e[1]]){S.evd[e[1]]=1;if(y-e[0]>40)continue;let n=null;if(e[5]){n=e[5]();if(!n)continue}S.evq.push({k:'ev',id:e[1],n:typeof n==='string'?n:null})}}

@@ -16,7 +16,7 @@ const townCost=()=>Math.round((350+250*townsN())*(1+S.era*.6)),townWood=80;
 const taxOf=(p,n)=>(Math.min(n,100)*.022+Math.max(0,n-100)*.008)*(p===S.home?1:.8*(resOf(p)==='trade'?1.4:1)*occInc(p));
 const taxAll=()=>taxOf(S.at||S.home,popNow())+parkedP().reduce((a,p)=>a+taxOf(p,popT(S.towns[p])),0);
 const goldHere=()=>resOf(S.at||S.home)==='gold'?S.b.reduce((a,b)=>a+(b.type==='mine'&&b.on?b.eff*.35:0),0):0;
-const upkeep=()=>S.b.reduce((a,b)=>a+(b.type==='house'||b.own?0:Math.max(.012,(B[b.type].$||0)*.0002)),0);
+const upkeep=()=>S.b.reduce((a,b)=>a+(b.type==='house'||b.own?0:B[b.type].deco?.003:Math.max(.012,(B[b.type].$||0)*.0002)),0);
 const farmRate=(b,rain)=>(b.type==='farm'?.85*waterOf(b)*fert(b)*(rain?1.15:.85):(bioNow()==='steppe'?.85:.5)*pasture(b))*b.eff*resB(b.type);
 
 // สรุปอัตราของเมืองที่กำลังเปิดอยู่ ใช้ตอนออกไปเมืองอื่น

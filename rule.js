@@ -10,7 +10,7 @@ sprite('pave',2,6,({P})=>{P(.6,0,0,.8,2,2,'stone');P(0,.6,0,2,.8,2,'stone')});
 const isZ=t=>!!(t&&t!=='x'&&B[t].zone),ZC=['','#7fd07a','#6fb6ea','#f0cf5a'];
 function fixS(){ // เติมค่าของระบบใหม่ให้เซฟเก่า
   const e=()=>Array(N*N).fill(0);if(!Array.isArray(S.Z)||S.Z.length!==N*N)S.Z=e();if(!Array.isArray(S.P)||S.P.length!==N*N)S.P=e();
-  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
+  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();fixAu();fixStory();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
 function zoneRect(t,a,b){const z=B[t].zone,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),r=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=I(x,y);if(S.T[k]!==1&&S.T[k]!==4)r.push(k)}return{r,off:S.Z[I(a.x,a.y)]===z}}
 function paintZone(t,a,b){const{r,off}=zoneRect(t,a,b);for(const k of r)if(off){if(S.Z[k]===B[t].zone)S.Z[k]=0}else S.Z[k]=B[t].zone;drawGround()}
 // ความต้องการของเมือง 0 พอแล้ว 1 มีบ้าง 2 สูง และสิ่งที่ชาวเมืองจะสร้าง

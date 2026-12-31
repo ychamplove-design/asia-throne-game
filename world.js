@@ -111,7 +111,7 @@ function openPanel(p){panel=p;$('panel').hidden=false;renderPanel()}
 function closePanel(){panel=null;MT.run=MT.back=false;MT.sel=MT.tab=null;$('panel').hidden=true;$('panel').innerHTML=''}
 const btn=(a,t,dis,cls='')=>`<button data-a="${a}" class="${cls}" ${dis?'disabled':''}>${t}</button>`;
 function renderPanel(){
-  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity}[panel];
+  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog}[panel];
   el.innerHTML=`<div class="sheet wide${panel==='map'?' mapw':''}"><div class="in"><button class="x" data-a="close">ปิด</button>${F()}</div></div>`;el.scrollTop=sc;
   if(panel==='map')atlasOn();
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const[a,x,y]=b.dataset.a.split(':');PA[a](x,y);if(panel)renderPanel()});
@@ -167,7 +167,7 @@ const newPerson=(role,age,not)=>({n:newName(not),role,age:age??18+R01()*20,mem:[
 function pplTick(dy){S.ppl.forEach((p,i)=>{p.age+=dy;if(p.age>58+R01()*25){const c=newPerson(p.role,16+R01()*10,p.n);c.from=p.n;S.ppl[i]=c;note(`${p.n} ${p.role} จากไปแล้ว ${c.n} ลูกของเขาทำงานแทน`)}})}
 function startRound(){
   const G=S.round<3;S.clock=0;S.done={};S.ration=1;S.env=S.reg==='constit'||S.reg==='parl'||S.reg==='federal'?3:2;
-  S.plan={flood:!G&&R01()<.3,drought:!G&&S.nextDry,raid:null};S.nextDry=S.round>1&&R01()<.14;
+  S.plan={flood:!G&&R01()<.3,drought:!G&&S.nextDry,raid:null,inc:!G&&R01()<.4?60+R01()*140:0};S.nextDry=S.round>1&&R01()<.14;
   const E=Object.keys(S.nat).filter(n=>S.nat[n].war&&alive(n));
   if(!G&&E.length&&R01()<(S.nukes?.2:.7)){const n=rnd(E);S.plan.raid={str:Math.max(5,Math.round(S.nat[n].pow*(.22+R01()*.2))),n:NAT[n].n}}
   else if(!G&&R01()<.13)S.plan.raid={str:Math.round((5+R01()*5)*(1+S.era*.8)),n:portsN()&&coastal(S.home)&&R01()<.5?'โจรสลัด':'โจรชายแดน'};
@@ -180,10 +180,10 @@ function nextRound(){
   for(const k in S.min)if(R01()<.05){note(`${MIN[k].t} ${S.min[k].n} ลาออกจากตำแหน่ง`);S.min[k]=newMin(k);if(k==='tre')S.corrupt=false}
   const keep=2500*(1+S.era);if(S.money>keep){const k=(S.money-keep)*.15;S.money-=k;if(k>100)note(`เงินกองในคลังนานเกินไป มีคนเบิกไป ${Math.round(k)} โดยไม่มีใครรู้ว่าใคร`,'bad')}
   worldTick();rulerTick(dy);pplTick(dy);regimeTick();
-  S.queue=S.queue.filter(q=>{if(q.r>S.round)return true;S.evq.push({k:'info',t:'เงาจากอดีต',s:q.t,n:q.n,pic:'shadow',e:0});applyE(q.e,q);return false});
+  S.queue=S.queue.filter(q=>{if(q.r>S.round)return true;const a=snapW(q.n);applyE(q.e,q);S.evq.push({k:'info',t:'เรื่องเก่าที่ย้อนกลับมา',s:q.t,n:q.n,pic:'shadow',src:q.src||null,fx:diffW(a,q.n)});return false});
   dueEvents();
   if(S.era!==e0){S.evq.unshift({k:'info',t:`ยุคที่ ${S.era+1}: ${ERAS[S.era].n}`,s:`${ERAS[S.era].d} บ้านเมืองเปลี่ยนไป อาคารและเทคโนโลยีใหม่เปิดให้ใช้แล้ว`,pic:'era'+S.era});S.gl={}}
-  startRound();dirty=true;if(S.stab<=0)fall();save();
+  startRound();auAway();auReport();dirty=true;if(S.stab<=0)fall();save();
 }
 function fall(){if(S.evq.some(e=>e.act==='fall')||S.over)return;const E=Object.keys(S.nat).filter(n=>S.nat[n].war&&alive(n))[0];
   S.evq=[{k:'dyn',t:'วันที่ประตูเปิดออก',s:`บ้านเมืองล่มสลาย ${E?`ทัพ${NAT[E].n}เดินอยู่ในห้องโถงของคุณ`:'ฝูงชนเดินอยู่ในห้องโถงของคุณ'} ใครบางคนยื่นเสื้อคลุมชาวบ้านให้ และถามว่าจะไปทางไหน`,o:[['จบเรื่องราวไว้ตรงนี้',null],['ยอมเป็นเมืองขึ้น',null],['ลี้ภัยไปตั้งเมืองใหม่',null],['ลงใต้ดิน นำกบฏ',null]],act:'fall',n:E,pic:'fall'}]}
