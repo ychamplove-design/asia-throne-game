@@ -115,7 +115,7 @@ function troopTag(g,b,u,now,on){const X=vx(u.y)|0,Y=vy(u.x)|0,col=u.s?'#c93a31':
   g.fillStyle='#1e130ed8';g.beginPath();g.roundRect(X-19,Y+27,38,7,3);g.fill();PX(g,X-17,Y+28,q>.5?'#8fdc8a':q>.25?'#ffc94f':'#ff7a5c',Math.round(34*q),3);PX(g,X-17,Y+32,u.m>30?'#7cc4ff':'#ffd24a',Math.round(34*clampN(u.m/100,0,1)),1)}
 function drawBattle(now){
   const b=S.battle,cv=$('bcv');if(!b||!cv){BT.raf=0;return}const raw=Math.min(.18,(now-(BT.last||now))/1000),cut3=Math.ceil(raw/.06)||1,dt0=raw/cut3;BT.last=now;
-  if(b.phase==='fight'&&BT.play){for(let i=0;i<BT.sp*cut3;i++){const r=stepFight(b,dt0);for(const s of r.shots)BT.fx.push({s,t:now+R01()*180,d:s[4]===3?260:s[4]===2?800:s[4]?620:480});for(const u of r.dead)for(let k=0;k<(b.sea?2:4);k++)BT.mark.push([u.x+(R01()-.5)*13,u.y+(R01()-.5)*10,u.s]);
+  if(b.phase==='fight'&&BT.play){for(let i=0;i<BT.sp*cut3;i++){const r=stepFight(b,dt0);for(const s of r.shots)sfx(s[4]>1?'cannon':'arrow'),BT.fx.push({s,t:now+R01()*180,d:s[4]===3?260:s[4]===2?800:s[4]?620:480});for(const u of r.dead)for(let k=0;k<(b.sea?2:4);k++)BT.mark.push([u.x+(R01()-.5)*13,u.y+(R01()-.5)*10,u.s]);
       if(!(b.t%1.1>dt0)&&!b.sea)for(const u of b.u)if(u.eng&&R01()<.4)BT.mark.push([u.x+(R01()-.5)*13,u.y+(R01()-.5)*10,u.s]);
       if(r.over){BT.play=false;const over=r.over;BT.timer=setTimeout(()=>{if(S.battle===b&&b.phase==='fight'){endBattle(b,over===1?'win':'lose');showBattle()}},900);break}}
     if(BT.mark.length>90)BT.mark.splice(0,BT.mark.length-90);if(now-(BT.pt||0)>350){BT.pt=now;if(BT.sel!=='all'&&!b.u.some(u=>u.id===BT.sel))BT.sel=null;paintBattle()}if(now-(BT.sv||0)>4000){BT.sv=now;save()}}

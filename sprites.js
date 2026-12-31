@@ -32,15 +32,6 @@ const COL={
   yard:['#c5a878','#8d7350','#a58a61'],green:['#6fa35a','#44703f','#58894b'],blue:['#5b9cb8','#39687f','#4a8299'],pink:['#ee86a0','#ae536e','#d06d88']
 };
 const SPR={};
-function sprite(name,n,up,draw){
-  const c=mkCanvas(n*32+8,n*16+up+8),g=c.getContext('2d'),ax=n*16+4,ay=up+2;
-  const P=(x,y,z,w,d,h,col)=>prism(g,Math.round(ax+(x-y)*16),Math.round(ay+(x+y)*8-z),w,d,h,COL[col]);
-  const gable=(x,y,z,w,d,col,steps=6,ridge)=>{for(let i=0;i<steps;i++){const k=i*w/2/steps;P(x+k,y,z+i*1.6,w-2*k,d,2,i===steps-1&&ridge?ridge:col)}};
-  const tower=(x,y,z,s,h,col)=>{const n=Math.round(h/3);for(let i=0;i<n;i++){const k=s*Math.sqrt(1-i/n);P(x-k/2,y-k/2,z+i*3,k,k,3,i===n-1?'gold':col)}};
-  const at=(x,y,z,c,w=1,h=1)=>PX(g,ax+(x-y)*16,ay+(x+y)*8-z,c,w,h);
-  draw({P,gable,tower,at,g});
-  SPR[name]={c,ax,ay,n};
-}
 sprite('house',2,22,({P,gable,at})=>{
   P(.4,.4,0,1.2,1.2,3,'dark');P(.3,.3,3,1.4,1.4,7,'wood');at(.95,1.7,7,'#2e1c14',4,6);at(1.7,1,9,'#f0c35a',3,3);gable(.12,.12,10,1.76,1.76,'thatch');
 });
@@ -86,30 +77,26 @@ sprite('palace',4,62,({P,gable,tower,at})=>{
 });
 sprite('wall',1,16,({P})=>{P(0,0,0,1,1,10,'late');P(0,0,10,.35,.35,3,'late');P(.65,0,10,.35,.35,3,'late');P(0,.65,10,.35,.35,3,'late');P(.65,.65,10,.35,.35,3,'late')});
 sprite('gate',1,24,({P,at})=>{P(0,0,0,.3,.3,15,'late');P(.7,0,0,.3,.3,15,'late');P(0,.7,0,.3,.3,15,'late');P(.7,.7,0,.3,.3,15,'late');P(0,0,15,1,1,4,'stone');P(.25,.25,19,.5,.5,3,'gold')});
-sprite('tree0',1,20,({P})=>{P(.42,.42,0,.16,.16,7,'dark');P(.2,.2,6,.6,.6,5,'green');P(.3,.3,11,.4,.4,4,'green')});
-sprite('tree1',1,26,({P,at})=>{P(.45,.45,0,.1,.1,15,'wood');for(const[x,y]of[[-6,-1],[-4,-3],[2,-3],[4,-1],[-5,2],[4,2],[-1,-4]])at(.5,.5,16-y,'#58894b',4,2),0;P(.35,.35,15,.3,.3,3,'green')});
-sprite('hill',1,16,({P})=>{P(.05,.05,0,.9,.9,4,'stone');P(.2,.15,4,.55,.6,5,'stone');P(.3,.25,9,.3,.3,2,'green')});
+// ป่า: แต่ละแบบมีหลายต้นในช่องเดียว
+const TREEG=['#5d9a4c','#6da653','#4f8a47'];
+for(let v=0;v<3;v++){
+  sprite('oak'+v,1,30,({leaf,trunk,blobSh})=>{const L=[[[.3,.32,11,14],[.68,.64,13,16]],[[.5,.5,15,19]],[[.7,.26,10,12],[.3,.5,13,15],[.74,.78,8,10]]][v];for(const[x,y,z,r]of L){blobSh(x,y,r);trunk(x,y,z*1.6|0,4)}for(const[x,y,z,r]of L)leaf(x,y,z,r,TREEG[(v+r)%3],r*9)});
+  sprite('pine'+v,1,34,({pine})=>{const L=[[[.3,.35,30,9],[.7,.66,38,11]],[[.5,.5,46,13]],[[.7,.28,28,9],[.3,.5,36,10],[.72,.78,26,8]]][v];for(const q of L)pine(...q)});
+  sprite('palm'+v,1,34,({palm,leaf,trunk,blobSh})=>{if(v===1)palm(.5,.5,44,7);else if(v===0){palm(.3,.4,34,-6);palm(.68,.66,40,6,'#6fa84c')}else{palm(.64,.34,38,5);blobSh(.36,.66,9);trunk(.36,.66,14,3);leaf(.36,.66,12,10,'#5d9a4c',4)}});
+  sprite('birch'+v,1,30,({leaf,trunk,blobSh})=>{const L=[[[.34,.34,13,12],[.68,.66,15,13]],[[.5,.5,16,16]],[[.7,.28,12,11],[.34,.6,15,14]]][v];for(const[x,y,z,r]of L){blobSh(x,y,r);trunk(x,y,z*1.6|0,2,'#d9d2c0')}for(const[x,y,z,r]of L)leaf(x,y,z,r,['#a7ad52','#8fae52','#c2a94c'][(v+r)%3],r*5)});
+  sprite('hill'+v,1,20,({tri,pt,blobSh,hex,leaf})=>{const c=hex('#b3aa96'),d=hex('#7d7668'),k=(x,y,w,h)=>{blobSh(x,y,w);const[X,Y]=pt(x,y,0),q=(v-1)*3;tri([X-w,Y+2],[X+q,Y-h],[X+q*.4,Y+w*.5],d);tri([X+w,Y+1],[X+q,Y-h],[X+q*.4,Y+w*.5],c);tri([X+q,Y-h],[X+w*.45,Y-h*.45],[X+q*.6,Y-h*.4],hex('#d2cab6'))};if(v===0){k(.35,.3,11,17);k(.66,.6,14,21)}else if(v===1)k(.5,.45,19,28);else{k(.7,.3,10,13);k(.3,.42,13,20);k(.68,.74,10,12)}leaf(.22,.8,2,5,'#6da653',v)});
+}
 // ภาพปุ่มของสิ่งที่แบนราบ
 function flatIcon(name,n,fn){const c=mkCanvas(n*32,n*16+2),g=c.getContext('2d');for(let x=0;x<n;x++)for(let y=0;y<n;y++)fn(g,n*16+(x-y)*16,(x+y)*8,x,y);SPR[name]={c,ax:n*16,ay:0,n}}
-flatIcon('road',1,(g,x,y)=>{diamond(g,x,y,'#b98a5c');edge(g,x,y,1,'#8e6440');edge(g,x,y,2,'#8e6440')});
-flatIcon('canal',1,(g,x,y)=>{diamond(g,x,y,'#4a9db0');edge(g,x,y,1,'#c9a06b',2);edge(g,x,y,2,'#c9a06b',2)});
-flatIcon('farm',3,(g,x,y)=>{diamond(g,x,y,'#8fc04e');for(const s of[0,1,2,3])edge(g,x,y,s,'#7d6a3c')});
-flatIcon('baray',4,(g,x,y,i,j)=>{diamond(g,x,y,'#3f8fab');if(!j)edge(g,x,y,0,'#b8674a',2);if(!i)edge(g,x,y,3,'#b8674a',2);if(i===3)edge(g,x,y,1,'#b8674a',2);if(j===3)edge(g,x,y,2,'#b8674a',2)});
-
-function bridgeTile(g,px,py,alongX){
-  const P=(x,y,w,d,h,c)=>prism(g,Math.round(px+(x-y)*16),Math.round(py+(x+y)*8),w,d,h,COL[c]);
-  if(alongX){P(0,.1,1,.1,7,'dark');P(0,.2,1,.65,4,'wood');for(const i of[.2,.45,.7,.95])P(i,.2,.05,.65,4,'dark');P(0,.85,1,.08,6,'dark')}
-  else{P(.1,0,.1,1,7,'dark');P(.2,0,.65,1,4,'wood');for(const i of[.2,.45,.7,.95])P(.2,i,.65,.05,4,'dark');P(.85,0,.08,1,6,'dark')}
-}
-{const c=mkCanvas(32,24),q=c.getContext('2d');diamond(q,16,7,'#4a9db0');bridgeTile(q,16,7,true);SPR.bridge={c,ax:16,ay:7,n:1}}
-function person(g,x,y,kind,col,step){
-  x|=0;y|=0;
-  PX(g,x-1,y,'#00000040',4,1);
-  PX(g,x+(step?0:1),y-2,'#7a4a30',1,2);PX(g,x-(step?1:0),y-2,'#7a4a30',1,2);
-  PX(g,x-1,y-6,col,3,4);PX(g,x-1,y-9,'#a96b45',3,3);PX(g,x-1,y-9,'#21140f',3,1);
-  if(kind==='carry')PX(g,x-2,y-12,'#e8c66a',5,3);
-  if(kind==='soldier'||kind==='raid')PX(g,x+3,y-13,'#d9d9cf',1,12);
-}
+function flatTiles(name,n,fn){CART.define(name,()=>{const c=mkCanvas(n*64,n*32+12),g=c.getContext('2d');for(let y=0;y<n;y++)for(let x=0;x<n;x++)g.drawImage(fn(x,y),n*32+(x-y)*32-32,(x+y)*16);return{c,ax:n*16,ay:6,w:n*32,h:n*16+6,n}})}
+const boxM=(x,y,n)=>(y?0:1)|(x===n-1?2:0)|(y===n-1?4:0)|(x?0:8);
+flatTiles('road',1,()=>CART.road(10,0,1));flatTiles('canal',1,()=>CART.canal(10,1,1));
+flatTiles('farm',3,(x,y)=>CART.farm(boxM(x,y,3),2,x+y));flatTiles('baray',4,(x,y)=>CART.pond(boxM(x,y,4),2,x+y));
+for(const ax of[0,1])sprite('bridge'+ax,1,12,({P})=>{
+  if(ax){P(0,.08,0,1,.1,8,'dark');P(0,.18,0,1,.66,4,'wood');for(const i of[0,.25,.5,.75])P(i,.18,4,.06,.66,.5,'dark');P(0,.84,0,1,.09,7,'dark');for(const i of[.02,.46,.9])P(i,.84,7,.08,.09,2,'wood')}
+  else{P(.08,0,0,.1,1,8,'dark');P(.18,0,0,.66,1,4,'wood');for(const i of[0,.25,.5,.75])P(.18,i,4,.66,.06,.5,'dark');P(.84,0,0,.09,1,7,'dark');for(const i of[.02,.46,.9])P(.84,i,7,.09,.08,2,'wood')}});
+CART.define('bridge',()=>SPR.bridge1);
+function person(g,x,y,kind,col,step,v=0){g.drawImage(CART.man(kind,col,step?1:0,v),(x|0)-6,(y|0)-19,14,22)}
 // ภาพท้องพระโรง
 function drawHall(cv,sel){
   cv.width=470;cv.height=112;const g=cv.getContext('2d');

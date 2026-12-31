@@ -74,7 +74,7 @@ function viewCell(k,cov){
   if(view==='food'&&h&&h.pop&&(h.hunger>8||!(h.sup&&h.sup.length)))return R;
   return cov[k]?G:h?R:null}
 function drawView(){
-  if(!view)return;if(!viewC||performance.now()>viewT){viewT=performance.now()+600;viewC=viewC||mkCanvas(ground.width,ground.height);const q=viewC.getContext('2d');q.clearRect(0,0,viewC.width,viewC.height);
+  if(!view)return;if(!viewC||performance.now()>viewT){viewT=performance.now()+600;viewC=viewC||mkCanvas(N*32+8,N*16+8);const q=viewC.getContext('2d');q.clearRect(0,0,viewC.width,viewC.height);
     const src={food:['market'],doc:['hospital'],god:['temple'],edu:EDU}[view],cov=new Uint8Array(N*N);
     if(src)for(const b of S.b)if(src.includes(b.type)&&b.on&&b.wk){const r=view==='edu'?14:view==='god'&&cells(b).some(k=>S.T[k]===4)?18:12;for(let k=0;k<N*N;k++)if(!cov[k]&&cdist({type:'road',x:k%N,y:k/N|0},b)<=r)cov[k]=1}
     for(let k=0;k<N*N;k++){const c=viewCell(k,cov);if(c)diamond(q,OX+(k%N-(k/N|0))*16,(k%N+(k/N|0))*8,c)}}
