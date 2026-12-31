@@ -10,7 +10,7 @@ sprite('pave',2,6,({P})=>{P(.6,0,0,.8,2,2,'stone');P(0,.6,0,2,.8,2,'stone')});
 const isZ=t=>!!(t&&t!=='x'&&B[t].zone),ZC=['','#7fd07a','#6fb6ea','#f0cf5a'];
 function fixS(){ // เติมค่าของระบบใหม่ให้เซฟเก่า
   const e=()=>Array(N*N).fill(0);if(!Array.isArray(S.Z)||S.Z.length!==N*N)S.Z=e();if(!Array.isArray(S.P)||S.P.length!==N*N)S.P=e();
-  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com))S.com=[newCom(),newCom()];S.fame=+S.fame||0}
+  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com))S.com=[newCom(),newCom()];S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
 function zoneRect(t,a,b){const z=B[t].zone,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),r=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=I(x,y);if(S.T[k]!==1&&S.T[k]!==4)r.push(k)}return{r,off:S.Z[I(a.x,a.y)]===z}}
 function paintZone(t,a,b){const{r,off}=zoneRect(t,a,b);for(const k of r)if(off){if(S.Z[k]===B[t].zone)S.Z[k]=0}else S.Z[k]=B[t].zone;drawGround()}
 // ความต้องการของเมือง 0 พอแล้ว 1 มีบ้าง 2 สูง และสิ่งที่ชาวเมืองจะสร้าง
@@ -111,7 +111,7 @@ const comTx=c=>c?`${c.n}${c.r?' (คุณเอง)':` ${GT[c.tr][0]} ฝีม
 const comAtk=b=>{const c=comOf(b);return c?1+c.lv*.025+(c.tr==='bold'?.12:0)+(c.r?.05:0):.95},comDef=b=>{const c=comOf(b);return c?(c.tr==='care'?.88:c.tr==='bold'?1.08:1):1};
 // ขวัญทหารขึ้นกับเมืองที่เขาจากมา
 const morale0=b=>{const c=comOf(b);return Math.round(Math.max(25,Math.min(100,45+S.hap*.15+S.stab*.1+S.exp*40+[-12,0,10][bd(0)]+(b.kind==='raid'?8:0)+(c?c.lv*2+(c.tr==='love'?15:0)+(c.r?18:0):-8))))};
-function readyCom(b){const m=morale0(b),c=comOf(b);for(const u of b.u)u.m=u.s?b.fm||62:m;b.m0=m;if(c&&c.tr==='sly')b.scout=true;b.rally=c?1:0}
+function readyCom(b){const m=morale0(b),c=comOf(b);for(const u of b.u)u.m=u.s?b.fm||(b.walls?62:66):m;b.m0=m;if(c&&c.tr==='sly')b.scout=true;b.rally=c?1:0}
 function comResult(b,win,back){ // คืนข้อความให้หน้าผลศึก
   const c=comOf(b);if(!c||back&&!b.turn)return'';
   if(c.r){if(R01()<(win?.04:.3)){const n=S.ruler.n;S.evq.push({k:'info',t:'ม้าที่กลับมาตัวเดียว',s:`ม้าศึกของ${n}เดินกลับค่ายโดยไม่มีคนขี่ ไม่มีใครในค่ายพูดอะไรอยู่นาน`,pic:'peace'});succession();return`${n}ตายในสนามรบ`}return win?'ทหารเล่ากันว่าคุณยืนอยู่แถวหน้ากับพวกเขา':'คุณรอดกลับมาได้'}
@@ -137,15 +137,10 @@ const CITY=new Set([...Object.values(HOME),'kaif','bagh','damas','sama','hugu','
 const fortified=p=>CITY.has(p)||!!(S.pb[p]&&S.pb[p].fort);
 function wallField(){const f=Array(BW*BH).fill('.');for(let x=0;x<BW;x++)f[3*BW+x]='W';const a=1+(R01()*2|0),c=4+(R01()*2|0);f[3*BW+a]=f[3*BW+c]='G';
   for(let i=0;i<6;i++){const k=(4+(R01()*3|0))*BW+(R01()*BW|0);if(f[k]==='.'&&k%BW!==a&&k%BW!==c)f[k]=i<2?'h':'t'}return f.join('')}
-const gates=b=>Object.keys(b.gate||{}).map(Number).filter(k=>b.f[k]==='G');
-function hitGates(b,shots){if(!b.gate)return;const sg=comOf(b)&&comOf(b).tr==='siege'?1.8:1;
-  for(const u of b.u){if(u.s)continue;const k=gates(b).find(k=>{const d=Math.abs(u.x-k%BW)+Math.abs(u.y-(k/BW|0));return u.t==='gun'?d<=5:d===1});if(k===undefined||(UT[u.t].r>1&&u.t!=='gun')||b.u.some(f=>f.s&&man(u,f)===1))continue;
-    b.gate[k]-=u.str*(u.t==='gun'?.45:.24)*sg;shots.push([u.x,u.y,k%BW,k/BW|0,u.t==='gun'?1:0,0]);
-    if(b.gate[k]<=0){b.f=b.f.slice(0,k)+'o'+b.f.slice(k+1);b.log.unshift('ประตูเมืองพังแล้ว');for(const e of b.u)if(e.s)e.m-=10;for(const e of b.u)if(!e.s)e.m=Math.min(100,e.m+8)}}}
 const yieldP=b=>Math.max(.03,Math.min(.85,(b.me0/b.foe0-1.1)*.28+(b.sg||0)*.13+S.fame*.05));
 const siegeCost=b=>Math.round(b.n*4*(1+S.era*.4));
 Object.assign(BA,{com:i=>{S.battle.ci=i;showBattle();save()},
- rally:()=>{const b=S.battle;if(!b.rally)return;b.rally=0;b.u.forEach(u=>{if(!u.s)u.m=Math.min(100,u.m+28)});b.log.unshift(`${comOf(b)?comOf(b).n:'แม่ทัพ'}ขี่ม้าเลียบแถว ทหารโห่ร้อง`);paintBattle();save()},
+ rally:()=>{const b=S.battle;if(!b.rally)return;b.rally=0;b.u.forEach(u=>{if(!u.s&&!u.fl)u.m=Math.min(100,u.m+28)});b.log.unshift(`${comOf(b)?comOf(b).n:'แม่ทัพ'}ขี่ม้าเลียบแถว ทหารโห่ร้อง`);paintBattle();save()},
  siege:()=>{const b=S.battle,c=siegeCost(b);if(S.money<c)return;S.money-=c;S.battle=null;$('modal').hidden=true;$('modal').innerHTML='';S.ops.push({to:b.to,n:b.n,t:0,dur:40,sg:(b.sg||0)+1,foe:b.foe0,ci:b.ci});note(`ทัพตั้งค่ายล้อม${PROV[b.to][0]} จ่ายเสบียง ${c}`);save()},
  yield:()=>{const b=S.battle;if(b.asked)return;b.asked=1;if(R01()<yieldP(b)){b.yielded=1;endBattle(b,'win');showBattle()}else{b.fm=(b.fm||62)+8;b.say='เขาโยนสาส์นของคุณลงจากกำแพง ทหารของเขาโห่ร้อง';showBattle();save()}}});
 // ผลของการล้อมแต่ละช่วง: เขาหิว แต่ทัพคุณก็ป่วยได้ และอาจมีทัพมาช่วยเขา
@@ -171,6 +166,7 @@ function incParts(){
   let t=0;for(const q of provs(S.civ))if(q!==S.home)t+=.1*(1+e*.5)*(S.pb[q]&&S.pb[q].dev?2:1)*occInc(q)*({gold:1.8,trade:1.5}[PROV[q][4]]||1);L.push(['ส่วยจากดินแดน',t]);
   const g=L.reduce((a,x)=>a+x[1],0);if(S.vassal)L.push(['ส่งบรรณาการ',-g*.25]);if(S.euro>50)L.push(['ต่างชาติคุมศุลกากร',-g*(S.euro-50)*.008]);
   L.push(['งบกองทัพ',-totalSol()*.052*(1+e*.27)*cheap*BM[bd(0)]]);
+  if(S.nav)L.push(['กองเรือ',-S.nav*.022*(1+e*.35)*cheap*BM[bd(0)]]);
   L.push(['งบบริการเมือง',-S.b.reduce((a,b)=>a+(b.type==='house'||b.own?0:Math.max(.012,(B[b.type].$||0)*.0002)),0)*(1+e*.45)*BM[bd(1)]]);
   L.push(['งบขุนนาง',-(p*.0025+Math.max(0,p-90)*.0065+(provs(S.civ).length-1)*.05)*(1+e*.14)*BM[bd(2)]]);
   if(S.debt>1)L.push(['ดอกเบี้ย',-S.debt*.00004]);return L}
