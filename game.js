@@ -491,6 +491,7 @@ function findAlerts(){
     if(c[0].length)A.push({k:'sad',sev:3,t:'ชาวเมืองไม่มีความสุข',why:c[1],fix:c[2],at:c[0].map(h=>[h.x,h.y,2])})}
   return A.sort((a,b)=>b.sev-a.sev)}
 let shown=[];
+function raidAlert(){const r=raidOn();if(!r||guarding())return[];return[{k:'raid',go:1,sev:8,t:`${r.n}กำลังมา อีก ${Math.ceil(120-S.clock)} วินาที`,why:`กำลัง ${r.str} ต่อกำลังป้องกันของคุณ ${Math.round(myPow())}`,fix:'แตะที่นี่เพื่อเปิดแผนที่ ส่งทัพไปสกัดกลางทางได้',at:[]}]}
 // รายการอาคารที่ปิดอยู่: ที่คุณสั่งพัก และที่หยุดเองเพราะไม่มีคนหรือไม่มีถนน
 const stopped=b=>{if(b.off)return'คุณสั่งพักงาน';if(!B[b.type].need)return'';if(!b.on)return'ไม่มีถนนถึงวัง';if(b.flood>0)return'น้ำท่วม';return b.wk?'':'ไม่มีคนงาน'};
 function closedUI(){
@@ -500,9 +501,9 @@ function closedUI(){
 $('closed').onclick=e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.on){for(const id of t.dataset.on.split(',')){const b=byId(+id);if(b)b.off=false}assign();save();ui()}
   else goAlert({k:'c'+t.dataset.go,at:t.dataset.go.split(',').map(id=>byId(+id)).filter(Boolean).map(b=>[b.x,b.y,B[b.type].s])})};
-function goAlert(q){if(!q||!q.at.length)return;const i=(alertAt[q.k]=(alertAt[q.k]??-1)+1)%q.at.length,[x,y,n]=q.at[i];center(x+n/2,y+n/2);flash={x,y,s:n,until:Date.now()+3000}}
+function goAlert(q){if(q&&q.go){MT.z=0;return openPanel('map')}if(!q||!q.at.length)return;const i=(alertAt[q.k]=(alertAt[q.k]??-1)+1)%q.at.length,[x,y,n]=q.at[i];center(x+n/2,y+n/2);flash={x,y,s:n,until:Date.now()+3000}}
 function alertsUI(){
-  const A=findAlerts(),e=$('alerts');shown=A.slice(0,4);
+  const A=raidAlert().concat(findAlerts()),e=$('alerts');shown=A.slice(0,4);
   const h=shown.map((q,i)=>`<button data-i="${i}" class="${q.sev>=4?'hot':''}"><canvas width="17" height="20" data-k="${q.k}"></canvas><span><b>${q.t}${q.at.length>1?` (${q.at.length} แห่ง)`:''}</b><span class="why">${q.why}</span><span class="fix">วิธีแก้: ${q.fix}</span></span></button>`).join('')+(A.length>4?`<p class="d">และอีก ${A.length-4} เรื่อง</p>`:'');
   if(e._h!==h){e._h=h;const f=document.activeElement&&document.activeElement.dataset.i,had=e.contains(document.activeElement);e.innerHTML=h;e.querySelectorAll('canvas').forEach(c=>c.getContext('2d').drawImage(ICON[c.dataset.k],0,0));if(had&&e.querySelector(`[data-i="${f}"]`))e.querySelector(`[data-i="${f}"]`).focus()}
   e.hidden=!A.length;const T=$('alertTab'),nc=closedUI(),ni=S.b.filter(h=>h.ill>0&&h.pop).length,tx=[ni?`ป่วย ${ni} หลัง`:'',A.length?`เตือน ${A.length}`:'',nc?`ปิดอยู่ ${nc}`:''].filter(Boolean).join(' · ')+($('right').classList.contains('open')?' (ซ่อน)':'');if(T.textContent!==tx)T.textContent=tx;T.hidden=!A.length&&!nc;T.classList.toggle('hot',!!A.length&&A[0].sev>=4)}

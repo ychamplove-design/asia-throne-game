@@ -45,8 +45,8 @@ function worldTick(){
   for(const n of live){const a=NAT[n].agg*(n==='mongol'&&S.era>0?.3:1)*(S.flags.bandung?.35:1)*(S.era>=5?.45:1);if(R01()>a*.42||S.wars.some(w=>w.a===n)||S.wars.length>5)continue;
     const c=neighborsOf(n).filter(m=>m!==S.civ&&!NAT[m].eu&&alive(m));if(!c.length)continue;const b=c.sort((p,q)=>S.nat[p].pow-S.nat[q].pow)[R01()<.7?0:c.length-1];S.wars.push({a:n,b,left:2+(R01()*3|0)});news(`${NAT[n].n}ยกทัพตี${NAT[b].n}`)}
   for(const w of S.wars){w.left--;if(!alive(w.a)||!alive(w.b)){w.left=0;continue}
-    const front=provs(w.b).filter(p=>[...ADJ[p]].some(q=>S.own[q]===w.a));if(front.length&&R01()<.75*warOdds(w)){const p=front.includes(w.p)?w.p:rnd(front);transfer(p,w.a);news(`${NAT[w.a].n}ยึด${PROV[p][0]}จาก${NAT[w.b].n}`)}
-    w.st=w.p&&S.own[w.p]===w.b?1:0;S.nat[w.a].pow*=.95;S.nat[w.b].pow*=.93}
+    const front=provs(w.b).filter(p=>[...ADJ[p]].some(q=>S.own[q]===w.a));if(front.length&&R01()<cityOdds(w)){const p=front.includes(w.p)?w.p:rnd(front);transfer(p,w.a);news(`${NAT[w.a].n}ยึด${PROV[p][0]}จาก${NAT[w.b].n}`)}
+    w.st=w.p&&S.own[w.p]===w.b&&w.fw!=='b'?1:0;delete w.fw;S.nat[w.a].pow*=.95;S.nat[w.b].pow*=.93}
   S.wars=S.wars.filter(w=>w.left>0);
   // เพื่อนบ้านที่ไม่ไว้ใจคุณ
   if(S.round>4)for(const n of neighborsOf(S.civ)){const o=S.nat[n];if(!o||o.war||o.ally||o.dead||NAT[n].eu||n==='free'||(o.calm||0)>S.round)continue;if(o.t<24&&R01()<Math.max(.08,NAT[n].agg)*(S.nukes?.05:.35)&&!S.evq.some(e=>e.act==='demand'))S.evq.push({k:'dyn',t:`คำขู่จาก${NAT[n].n}`,s:`ทูตของ${NAT[n].n}วางดาบลงบนพื้นห้องโถง เขาขอบรรณาการ และให้เวลาคุณตอบก่อนพระอาทิตย์ตก`,o:[['จ่าย',{m:-140,nt:14,h:-3}],['ชวนเขานั่งกินข้าวก่อน',{f:-20,nt:7}],['ปฏิเสธ',null]],act:'demand',n,pic:'mongolenvoy'})}
@@ -80,8 +80,8 @@ const myPow=()=>homeSol()*(1+M('def')+M('atk')*.5+S.exp)*(1+S.era*.2)+fortDef();
 const atkPow=n=>n*(1+M('atk')+S.exp)*(1+S.era*.2)*(S.b.some(b=>b.type==='supply'&&b.wk)?1:.85);
 const provDef=p=>{const n=S.own[p],o=S.nat[n];return Math.round((o?o.pow:8)/Math.sqrt(Math.max(1,provs(n).length))*.75+4)};
 function reach(p){if(provs(S.civ).some(q=>ADJ[q].has(p)))return true;if(!S.b.some(b=>b.type==='port'&&b.wk))return false;const r=10+6*['junk','compass','treasure','galleon','iron','diesel','carrier'].filter(t=>S.tech[t]).length;return provs(S.civ).some(q=>Math.hypot(PROV[q][1]-PROV[p][1],PROV[q][2]-PROV[p][2])<r)}
-function sendOp(p,n){const h=S.home,d=Math.hypot(PROV[h][1]-PROV[p][1],PROV[h][2]-PROV[p][2]);if(!S.nat[S.own[p]].war)declareWar(S.own[p],true);pay(n*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))));S.ops.push({to:p,n,t:0,sea:bySea(p)?1:0,dur:Math.max(25,(30+d*3)/(1+M('speed')))});note(`ทัพ ${n} หมวดออกเดินทางไป${PROV[p][0]}`)}
-function opsTick(dt){for(const o of S.ops){o.t+=dt;if(o.t<o.dur)continue;if(o.back){o.end=1;continue}const manual=!autoBattle&&!S.autoB;if(manual&&S.battle)continue;if(o.sea){seaArrive(o,manual);continue}o.end=1;if(S.own[o.to]===S.civ)continue;const t=o.sg?siegeStep(o):'';if(t)news(t,'info');if(manual)opBattle(o,t);else opAuto(o.to,o.n,o.foe,o.ci)}
+function sendOp(p,n){const h=S.home,d=Math.hypot(PROV[h][1]-PROV[p][1],PROV[h][2]-PROV[p][2]);if(!S.nat[S.own[p]].war)declareWar(S.own[p],true);pay(n*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))));S.ops.push(sortie({to:p,n,t:0,sea:bySea(p)?1:0,dur:Math.max(25,(30+d*3)/(1+M('speed')))}));note(`ทัพ ${n} หมวดออกเดินทางไป${PROV[p][0]}`)}
+function opsTick(dt){warFields();for(const o of S.ops){o.t+=dt;if(meet(o,!autoBattle&&!S.autoB)||o.t<o.dur)continue;if(o.back){o.end=1;continue}const manual=!autoBattle&&!S.autoB;if(manual&&S.battle)continue;if(o.sea){seaArrive(o,manual);continue}o.end=1;if(S.own[o.to]===S.civ)continue;const t=o.sg?siegeStep(o):'';if(t)news(t,'info');if(manual)opBattle(o,t);else opAuto(o.to,o.n,o.foe,o.ci)}
   S.ops=S.ops.filter(o=>!o.end)}
 function opAuto(p,k,foe,ci){const b={ci:ci||(S.com[0]&&S.com[0].id)},a=atkPow(k)*(.8+R01()*.4)*comAtk(b),d=(foe||provDef(p))*(fortified(p)?1.12:1)*(.8+R01()*.4),win=a>d,t=comResult({...b,turn:1},win);if(t)note(t);opEnd(p,win,Math.round(k*(win?Math.min(.5,d/a*.45):.65)))}
 function opEnd(p,win,loss){const n=S.own[p];
@@ -108,7 +108,7 @@ function sciTick(dt){S.rp+=sciRate()*dt/(ROUND/2);if(!S.res)return;
 // ---------- หน้าต่าง ----------
 let panel=null,wsel=null;
 function openPanel(p){panel=p;$('panel').hidden=false;renderPanel()}
-function closePanel(){panel=null;MT.run=MT.back=false;MT.sel=null;$('panel').hidden=true;$('panel').innerHTML=''}
+function closePanel(){panel=null;MT.run=MT.back=false;MT.sel=MT.tab=null;$('panel').hidden=true;$('panel').innerHTML=''}
 const btn=(a,t,dis,cls='')=>`<button data-a="${a}" class="${cls}" ${dis?'disabled':''}>${t}</button>`;
 function renderPanel(){
   if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank}[panel];
@@ -117,18 +117,6 @@ function renderPanel(){
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const[a,x,y]=b.dataset.a.split(':');PA[a](x,y);if(panel)renderPanel()});
 }
 const tier=t=>t<15?'เป็นศัตรู':t<30?'ไม่ไว้ใจ':t<50?'เฉยๆ':t<70?'เป็นมิตร':'ไว้ใจมาก';
-function pMap(){
-  let side='<p class="d">ลากเพื่อเลื่อน หุบนิ้วหรือกด + − เพื่อซูม แตะเมืองหรือกองทัพเพื่อดูรายละเอียดและสั่งการ</p>';
-  if(wsel){const lf=LANDF[wsel],land=`<p class="d">ภูมิประเทศ: ${TKIND[lf[0]]} · ${lf[2]}</p>`;const p=PROV[wsel],n=S.own[wsel],o=S.nat[n],dead=S.pb[wsel]&&S.pb[wsel].dead;
-    if(n===S.civ){const b=S.pb[wsel]||{},c=300*(1+S.era);side=`<h3>${p[0]}</h3><p>เป็นของคุณ ของดี: ${RESN[p[4]]}${b.occ?` · ${OCC[b.occ][0]}`:''}${b.gov?' · มีเจ้าเมืองดูแล':''}</p>${land}${wsel===S.home?'<p class="d">เมืองหลวงที่คุณสร้างเอง</p>':`<div class="acts">${btn('pb:fort',b.fort?'มีป้อมแล้ว':`สร้างป้อม (${c})`,b.fort||S.money<c)}${btn('pb:dev',b.dev?'พัฒนาแล้ว':`พัฒนาเมือง (${c})`,b.dev||S.money<c)}${btn('free','คืนเอกราช',S.env<1)}</div><p class="d">ป้อมลดโอกาสแยกตัว การพัฒนาเพิ่มรายได้สองเท่า คืนเอกราชทำให้ทุกชาติไว้ใจคุณมากขึ้น</p>`}`}
-    else{const ws=S.wars.find(w=>w.a===n||w.b===n),g=80*(1+S.era),can=reach(wsel),hs=homeSol(),canTech=Object.keys(TECH).filter(t=>techOK(t)&&t!=='bomb'&&t!=='atom');
-      side=`<h3>${p[0]}</h3><p>${dead?'ดินแดนร้างจากระเบิดนิวเคลียร์':`ของ <b>${NAT[n].n}</b> ของดี: ${RESN[p[4]]}`}</p>${land}${n==='free'||dead?'':`<p>${o.war?'<b class="r">กำลังรบกับคุณ</b>':tier(o.t)} · ไว้ใจ ${Math.round(o.t)} · กำลัง ${Math.round(o.pow)}${o.tr?' · มีสนธิสัญญาการค้า':''}${o.ally?' · พันธมิตร':''}</p>${ws?`<p class="d">กำลังรบกับ${NAT[ws.a===n?ws.b:ws.a].n}</p>`:''}
-      <div class="acts">${o.war?btn('peace',`ขอสงบศึก (${g*2})`,S.env<1||S.money<g*2):btn('gift',`ส่งของขวัญ (${g})`,S.env<1||S.money<g)+btn('trade',o.tr?'เลิกการค้า':'ทำสนธิสัญญาการค้า',!o.tr&&(S.env<1||o.t<30))+btn('ally',o.ally?'เลิกเป็นพันธมิตร':'เป็นพันธมิตร',!o.ally&&(S.env<1||o.t<60))}${ws?btn('mediate',`ไกล่เกลี่ยสงคราม (${g})`,S.env<1||S.money<g||o.t<30):''}</div>
-      <div class="acts">${btn('swap',`แลกเทคโนโลยี (${g*2})`,S.env<1||S.money<g*2||o.t<50||!canTech.length||NAT[n].eu)}${btn('steal','ส่งสายลับขโมยเทคโนโลยี',S.env<1||!canTech.length)}${NAT[n].eu?btn('buy',`ซื้อเทคโนโลยี เป็นหนี้ ${TCOST[S.era]*4}`,S.env<1||!canTech.length):''}</div>`}
-      ${dead?'':`<h4>ส่งทัพ</h4><p class="d">${can?`กำลังป้องกันราว ${provDef(wsel)}${fortified(wsel)?' และมีกำแพงเมือง':''} ทัพของคุณทั้งหมดมีกำลัง ${Math.round(atkPow(hs))}`:'ไกลเกินไป ต้องมีดินแดนติดกัน หรือมีท่าเรือและเทคโนโลยีเรือ'}</p>${can?seaInfo(wsel,hs):''}<div class="acts">${[.5,1].map(f=>btn('atk:'+f,`ส่ง ${Math.floor(hs*f)} หมวด (${Math.round(Math.floor(hs*f)*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))))})`,!can||hs*f<1||S.money<Math.floor(hs*f)*6*(1+S.era*.5),'bad')).join('')}${S.nukes>0&&n!=='free'?btn('nuke',S.nukeAsk===n?'ยืนยัน: ลบเมืองทั้งหมดของเขา':'ใช้อาวุธนิวเคลียร์',0,'bad'):''}</div>`}`}}
-  return`<h2>แผนที่เอเชีย ปี ${Math.floor(year())}</h2><p>คณะทูตเหลือ ${S.env} คณะถึงการประชุมหน้า · ความไว้ใจเฉลี่ย ${Math.round(avgTrust())} · ดินแดนของคุณ ${provs(S.civ).length}${S.nukes?` · อาวุธนิวเคลียร์ ${S.nukes}`:''}</p>
-  <div class="world"><div class="mapbox"><canvas id="wmap" aria-label="แผนที่เอเชีย ลากเพื่อเลื่อน"></canvas><div class="mz"><button data-z="+" aria-label="ซูมเข้า">+</button><button data-z="-" aria-label="ซูมออก">−</button><button data-z="h" aria-label="กลับไปเมืองหลวง">⌂</button></div></div><div class="side">${mapBar()}${armyCard()}${side}</div></div>
-  <p>${btn('autoB',`เมื่อถึงสนามรบ: ${S.autoB?'ให้แม่ทัพจัดการ':'ถามฉันก่อน'}`)}</p>${S.ops.length?`<p>${S.ops.map(o=>`ทัพ ${o.n} หมวดกำลัง${o.back?'กลับจาก':o.sg?'ล้อม':'ไป'}${PROV[o.to][0]} อีก ${Math.ceil(o.dur-o.t)} วินาที${o.sea?' (ทางเรือ)':''}`).join(' · ')}</p>`:''}${pCom()}${pNavy()}<h3>ข่าวจากทั่วเอเชีย</h3><p class="d">${S.news.slice(0,8).join('<br>')||'ยังเงียบสงบ'}</p>${S.nukes?`<div class="acts">${btn('disarm','ปลดอาวุธนิวเคลียร์ทั้งหมด')}</div>`:''}`}
 function pTech(){
   const rate=sciRate();return`<h2>เทคโนโลยี</h2><p>แต้มสะสม <b>${Math.floor(S.rp)}</b> · ได้ ${rate.toFixed(1)} ต่อตา · รู้แล้ว ${Object.keys(S.tech).length} จาก ${Object.keys(TECH).length} อย่าง ${S.res?`· กำลังวิจัย <b class="truth">${TECH[S.res].n}</b>${S.res==='bomb'?` วันที่ ${Math.floor(S.bombD)} จาก 500`:` (${Math.min(100,Math.floor(S.rp/TCOST[TECH[S.res].e]*100))}%)`}`:'· <b class="r">ยังไม่ได้เลือกหัวข้อวิจัย</b>'}</p>
   <div class="tree"><div class="hd"></div>${ERAS.map((e,i)=>`<div class="hd ${i===S.era?'now':''}">ยุค ${i+1}<small>${e.y0}</small></div>`).join('')}
