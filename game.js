@@ -642,8 +642,8 @@ function intro(){
   $('start').onclick=()=>{playing=true;newGame(pickC,pickG);recalc();el.hidden=true;el.innerHTML='';center(26,25);save()};if($('back'))$('back').onclick=()=>{el.hidden=true;el.innerHTML=''}}
 let prev=0,uiT=0;
 function loop(t){
-  const dt=Math.min(.1,(t-prev)/1000||0);prev=t;const open=!$('modal').hidden||!!panel;
-  if(!open){const v=dt*360/Z*1.5;if(keys.KeyA||keys.ArrowLeft)cam.x-=v;if(keys.KeyD||keys.ArrowRight)cam.x+=v;if(keys.KeyW||keys.ArrowUp)cam.y-=v;if(keys.KeyS||keys.ArrowDown)cam.y+=v;
+  const dt=Math.min(.1,(t-prev)/1000||0);prev=t;const live=atlasLive(dt),open=!$('modal').hidden||!!panel&&!live;
+  if(!open){if(!live){const v=dt*360/Z*1.5;if(keys.KeyA||keys.ArrowLeft)cam.x-=v;if(keys.KeyD||keys.ArrowRight)cam.x+=v;if(keys.KeyW||keys.ArrowUp)cam.y-=v;if(keys.KeyS||keys.ArrowDown)cam.y+=v}
     if(S.battle&&!S.over)showBattle();else if(S.evq.length&&!S.evt&&!S.over)openEvent(S.evq.shift());
     for(let i=0;i<S.speed&&!S.council&&$('modal').hidden&&!S.evq.length&&!S.battle;i++)step(dt);
     saveT+=dt;if(saveT>8){saveT=0;save()}}

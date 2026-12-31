@@ -26,7 +26,7 @@ function seaAuto(b){const a=b.me0*(.8+R01()*.4)*comAtk(b),d=b.foe0*(.8+R01()*.4)
 function seaAutoRaid(p,nat){seaAuto({kind:'raid',sh:S.nav,me0:shipPow(S.nav),foe0:p.str,nat,fn:p.n,n:0,ci:S.com[0]&&S.com[0].id})}
 function seaEnd(b,win,loss,no,sunk){
   if(no)return note('กองเรือหันหัวกลับโดยไม่ได้รบ');killPop(loss);S.exp=Math.min(.3,S.exp+.01);const F=S.nat[b.nat],k=sunk??(b.res?b.res.sunk:0);if(F)F.pow*=win?.93:.97;
-  if(win){const n=b.n-loss;if(n>0)S.ops.push({to:b.to,n,t:0,dur:6,ci:b.ci});news(`กองเรือของคุณชนะหน้า${PROV[b.to][0]} เสียเรือ ${k} ลำ ทัพกำลังขึ้นฝั่ง`,'good');mood(1)}
+  if(win){const n=b.n-loss;if(n>0)S.ops.push({to:b.to,n,t:0,dur:6,ci:b.ci,ld:1});news(`กองเรือของคุณชนะหน้า${PROV[b.to][0]} เสียเรือ ${k} ลำ ทัพกำลังขึ้นฝั่ง`,'good');mood(1)}
   else{mood(-3);S.stab-=2;news(`กองเรือแพ้หน้า${PROV[b.to][0]} เสียเรือ ${k} ลำ ทัพต้องหันกลับ`,'bad')}}
 function pNavy(){const c=shipCost(),cap=shipCap(),n=S.nav||0,poor=S.money<c.m||S.wood<c.w||S.iron<c.i;
   return`<h3>กองเรือ</h3><p>เรือรบ <b>${n}</b> จาก ${cap} ลำ · กำลัง ${Math.round(shipPow(n))}${fleetOut()?' · <b class="r">ออกทะเลอยู่ เมืองไม่มีเรือเฝ้า</b>':''}</p><div class="acts">${btn('ship:1',`ต่อเรือรบ 1 ลำ (${c.m} ไม้${c.w}${c.i?` เหล็ก${c.i}`:''})`,poor||n>=cap)}${btn('ship:-1','ปลดเรือ 1 ลำ',!n||fleetOut())}</div><p class="d">${cap?'ท่าเรือที่มีคนทำงานรับเรือได้แห่งละ 6 ลำ เรือสกัดผู้บุกรุกทางทะเลและคุ้มกันทัพที่ข้ามทะเล ถ้าเรือออกไปรบ เมืองจะไม่มีเรือเฝ้า':'ต้องมีท่าเรือที่มีคนทำงานก่อน'}</p>`}

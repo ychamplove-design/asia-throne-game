@@ -7,10 +7,10 @@ const UT={inf:{sp:6.5,r:0,k:.05},cav:{sp:12,r:0,k:.05},bow:{sp:6.5,r:36,k:.05,mk
 const UN={inf:['พลหอก','พลหอก','พลหอก','ทหารราบ','ทหารราบ','ทหารราบ'],cav:['ทหารม้า','ทหารม้า','ทหารม้า','ทหารม้า','รถถัง','รถถัง'],bow:['พลธนู','พลปืนไฟ','พลปืนไฟ','พลปืนยาว','พลปืนกล','พลปืนกล'],gun:['เครื่องยิงหิน','ปืนใหญ่','ปืนใหญ่','ปืนใหญ่','ปืนใหญ่','ปืนใหญ่'],
  gal:['เรือพายรบ','เรือพายรบ','เรือเร็วบุก','เรือกลไฟ','เรือพิฆาต','เรือพิฆาต'],arc:['เรือธนู','เรือปืนไฟ','เรือปืนใหญ่','เรือหุ้มเกราะ','เรือประจัญบาน','เรือลาดตระเวน'],fire:['เรือไฟ','เรือไฟ','เรือไฟ','เรือตอร์ปิโด','เรือตอร์ปิโด','เรือตอร์ปิโด']};
 const BEAT={inf:'cav',cav:'bow',bow:'inf',gal:'arc',arc:'fire',fire:'gal'};
-const ORD={go:['บุก','เข้าตีกองที่ใกล้และได้เปรียบที่สุด'],left:['อ้อมซ้าย','เลาะขอบซ้ายไปตีด้านข้างหรือด้านหลัง'],right:['อ้อมขวา','เลาะขอบขวาไปตีด้านข้างหรือด้านหลัง'],hold:['ตั้งรับ','หันหน้ารับ เสียหายน้อยลง และหยุดม้าได้ดี'],wait:['รอแล้วสวน','อยู่กับที่จนศัตรูเข้ามาใกล้ แล้วจึงบุก'],mv:['เดินไปจุดที่สั่ง','ถึงแล้วจะตั้งรับ'],at:['ตีเป้าที่สั่ง','ไล่ตีกองนั้นจนแตก']};
+const ORD={go:['บุก','เข้าตีกองที่ใกล้และได้เปรียบที่สุด'],left:['อ้อมบน','เลาะขอบบนไปตีด้านข้างหรือด้านหลัง'],right:['อ้อมล่าง','เลาะขอบล่างไปตีด้านข้างหรือด้านหลัง'],hold:['ตั้งรับ','หันหน้ารับ เสียหายน้อยลง และหยุดม้าได้ดี'],wait:['รอแล้วสวน','อยู่กับที่จนศัตรูเข้ามาใกล้ แล้วจึงบุก'],mv:['เดินไปจุดที่สั่ง','ถึงแล้วจะตั้งรับ'],at:['ตีเป้าที่สั่ง','ไล่ตีกองนั้นจนแตก']};
 const FORM={line:['แนวหน้ากระดาน','บุกพร้อมกันทั้งแนว'],horns:['ปีกคู่โอบล้อม','ตรงกลางบุก ปีกสองข้างอ้อมไปตีด้านข้าง'],wall:['ตั้งรับแล้วสวน','ให้เขาเดินเข้ามาหากองยิงก่อน'],wedge:['ลิ่มทะลวง','รวมกำลังเจาะกลาง']};
 const TER={h:'เนิน',t:'ป่า',w:'แม่น้ำ',f:'ทางข้ามน้ำ',W:'กำแพง',G:'ประตูเมือง',o:'ประตูที่พังแล้ว',s:'น้ำตื้น',i:'เกาะ'};
-const WORD={go:['ประตูใกล้สุด','พังประตูที่ใกล้ที่สุดแล้วบุกเข้าไป'],left:['ประตูซ้าย','รวมกันพังประตูซ้าย'],right:['ประตูขวา','รวมกันพังประตูขวา']},ordT=(b,o)=>b.walls&&WORD[o]||ORD[o];
+const WORD={go:['ประตูใกล้สุด','พังประตูที่ใกล้ที่สุดแล้วบุกเข้าไป'],left:['ประตูบน','รวมกันพังประตูบน'],right:['ประตูล่าง','รวมกันพังประตูล่าง']},ordT=(b,o)=>b.walls&&WORD[o]||ORD[o];
 let autoBattle=false,BT={sel:null,play:false,sp:1,fx:[],mark:[],raf:0};
 const uname=t=>UN[t][S.era],bsum=(b,s)=>b.u.reduce((a,u)=>a+(u.s===s?u.str:0),0),stand=(b,s)=>b.u.filter(u=>u.s===s&&!u.fl);
 const dist2=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y),clampN=(v,a,c)=>Math.max(a,Math.min(c,v));
@@ -159,69 +159,10 @@ function opBattle(o,say){const p=o.to,n=S.own[p];S.battle=mkBattle('op',{n:o.n,m
 // เซฟเก่าที่ค้างกลางศึกแบบช่องตาราง: เริ่มศึกนั้นใหม่ด้วยกำลังเดิม
 function fixBattle(){const b=S.battle;if(!b||b.v===2)return;if(b.phase==='end'){S.battle=null;return}const c=mkBattle(b.kind,{n:b.n,me:b.me0,foe:b.foe0,nat:b.nat,fn:b.fn,to:b.to,land:b.land,walls:b.walls});c.sg=b.sg||0;c.ci=b.ci;S.battle=c}
 
-// ---------- ภาพ ----------
-const TCOL={tropic:['#7fa552','#86ad58'],temperate:['#8ca25f','#94aa66'],steppe:['#aea861','#b5af68'],desert:['#d2b87e','#d9c087']},KX=32/CS;
-const SLOT=[[0,0],[-7,0],[7,0],[0,7],[-7,7],[7,7],[-14,0],[14,0],[-14,7],[14,7],[0,-7],[-7,-7],[7,-7]];
-function horse(g,X,Y,col,L,st){const d=L?-1:1;PX(g,X-5,Y,'#00000030',11,1);PX(g,X-5,Y-6,'#5a3a24',10,4);PX(g,X+(L?-6:4),Y-10,'#5a3a24',3,5);PX(g,X-4+(st?1:0),Y-2,'#3f2818',2,3);PX(g,X+2-(st?1:0),Y-2,'#3f2818',2,3);PX(g,X-1,Y-10,col,3,5);PX(g,X-1,Y-13,'#a96b45',3,3);PX(g,X-1,Y-13,'#21140f',3,1);PX(g,X+3*d,Y-15,'#d9d9cf',1,9)}
-function ship(g,x,y,t,col,L,now){const e=S.era,b=Math.sin(now/420+x)*1|0;y+=b;const M=(o,w)=>L?x-o-w:x+o;PX(g,x-9,y+2,'#ffffff40',18,1);PX(g,M(-13,5),y+3,'#ffffff30',5,1);
-  if(e>=3){const h=t==='fire'?'#5b6a6e':'#6d7f86',w=t==='fire'?12:18;PX(g,x-w/2,y-3,h,w,4);PX(g,M(w/2,2),y-3,h,2,2);PX(g,x-w/2,y,'#39474c',w,1);if(t!=='fire'){PX(g,x-3,y-7,'#8fa0a6',7,4);PX(g,x-1,y-11,'#39474c',3,4);PX(g,x-1-((now/200|0)%4),y-14,'#d9d9d955',4,2);PX(g,x+(t==='arc'?-7:4),y-5,'#39474c',4,2);if(t==='arc')PX(g,x+4,y-5,'#39474c',5,2)}PX(g,x+4,y-9,col,4,3);return}
-  const w=t==='arc'?18:t==='gal'?16:11;PX(g,x-w/2,y-3,'#6b4429',w,4);PX(g,x-w/2-1,y-5,'#6b4429',2,3);PX(g,x+w/2-1,y-5,'#6b4429',2,3);PX(g,x-w/2,y,'#3f2818',w,1);
-  if(t==='gal'){for(let i=0;i<4;i++)PX(g,x-6+i*4+((now/220|0)%2),y+1,'#c9a26a',1,3);PX(g,x,y-12,'#4a2f1d',1,9);PX(g,x-4,y-11,'#efe4c8',8,5);PX(g,x-4,y-9,col,8,2)}
-  else if(t==='arc'){PX(g,x-4,y-17,'#4a2f1d',1,14);PX(g,x+4,y-14,'#4a2f1d',1,11);PX(g,x-8,y-16,'#d8c39a',8,10);PX(g,x+1,y-13,'#d8c39a',7,8);for(let i=0;i<3;i++)PX(g,x-8,y-14+i*3,col,8,1);for(let i=0;i<2;i++)PX(g,x+1,y-11+i*3,col,7,1)}
-  else for(let i=0;i<5;i++)PX(g,x-4+i*2,y-6-((now/90+i*7|0)%5),['#ffd24a','#ff8b3b','#e0452b'][i%3],2,4)}
-function drawTroop(g,b,u,now,hid){
-  const X=u.x*KX,Y=u.y*KX+5,col=u.s?'#c23b35':'#2f6fb5',q=clampN(u.str/u.max,0,1),fight=u.eng&&!u.fl,mv=u.mo>0||u.fl,L=Math.cos(u.a)<-.05,ca=Math.cos(u.a),sa=Math.sin(u.a),sp=u.fl?1.5:1;
-  const N=b.sea?Math.ceil(q*3):u.t==='gun'?Math.ceil(q*3):Math.max(1,Math.ceil(q*(u.t==='cav'?7:11))),P=[];
-  if(hid){PX(g,X-1,Y-18,'#3a2a1c',2,20);PX(g,X+1,Y-18,col,11,8);g.fillStyle='#fff';g.font='bold 8px sans-serif';g.textAlign='center';g.fillText('?',X+6.5,Y-11);return}
-  for(let i=0;i<N;i++){const s=b.sea?[[0,3],[-11,-6],[11,-7]][i]:u.t==='cav'?[SLOT[i][0]*1.35,SLOT[i][1]*1.3]:SLOT[i];let ox=s[0]*sp,oy=s[1]*sp;if(!b.sea){const jx=((u.id*7+i*13)%5-2)*.5;const f=fight?Math.sin(now/110+i*2.1)*1.8:0;const lat=ox+jx,dep=-oy+f;ox=-sa*lat+ca*dep;oy=(ca*lat+sa*dep)*.8}P.push([X+ox,Y+oy,i])}
-  P.sort((a,c)=>a[1]-c[1]);const st=(now/170|0)%2;
-  for(const[x,y,i]of P){
-    if(b.sea)ship(g,x|0,y|0,u.t,col,L,now+i*300);
-    else if(u.t==='cav'&&S.era>=4){if(i>2)continue;PX(g,x-9,y-7,'#4d5a3e',18,7);PX(g,x-10,y-2,'#2c3226',20,4);PX(g,x-5,y-11,'#5d6b4a',9,5);PX(g,L?x-13:x+4,y-9,'#2c3226',9,2);PX(g,x-2,y-10,col,3,3)}
-    else if(u.t==='cav')horse(g,x|0,y|0,col,L,mv&&(st+i)%2);
-    else if(u.t==='gun'){if(i===0){if(S.era<1){PX(g,x-8,y-4,'#6b4429',16,3);PX(g,x-1,y-16,'#8a5a35',2,13);PX(g,x-4,y-18,'#77736a',7,4)}else{PX(g,x-3,y-12,'#3b3b40',5,11);PX(g,x-7,y-5,'#4a2f1d',4,6);PX(g,x+4,y-5,'#4a2f1d',4,6)}}else person(g,x,y,'',col,mv&&st)}
-    else{person(g,x,y,u.t==='inf'&&S.era<3?'soldier':'',col,mv&&(st+i)%2);if(u.t==='bow'||S.era>=3){if(S.era<1){PX(g,x+(L?-3:3),y-9,'#e8c66a',1,7)}else PX(g,L?x-5:x+2,y-6,'#2b2b2e',4,1)}}}
-  const ty=Y-(b.sea?24:22);PX(g,X-1,ty,'#2a1c12',1,9);PX(g,X,ty,u.fl?'#f4f1e6':col,11,8);g.fillStyle=u.fl?'#444':'#fff';g.font='bold 7px sans-serif';g.textAlign='center';g.fillText(u.fl?'!':u.s?(u.last?'★':''):u.last?'★':u.id,X+5.5,ty+6.5);
-  const W=24;PX(g,X-12,Y+10,'#1a1210',W,2);PX(g,X-12,Y+10,q>.5?'#8fd694':'#ff8b6b',Math.round(W*q),2);PX(g,X-12,Y+12,'#1a1210',W,1);PX(g,X-12,Y+12,u.m>30?'#7cc4ff':'#ffd24a',Math.round(W*clampN(u.m/100,0,1)),1)}
-function drawBattle(now){
-  const b=S.battle,cv=$('bcv');if(!b||!cv){BT.raf=0;return}const raw=Math.min(.18,(now-(BT.last||now))/1000),cut3=Math.ceil(raw/.06)||1,dt0=raw/cut3;BT.last=now;
-  if(b.phase==='fight'&&BT.play){for(let i=0;i<BT.sp*cut3;i++){const r=stepFight(b,dt0);for(const s of r.shots)BT.fx.push({s,t:now+R01()*180,d:s[4]===3?260:s[4]===2?800:s[4]?620:480});for(const u of r.dead)for(let k=0;k<(b.sea?2:5);k++)BT.mark.push([u.x+(R01()-.5)*13,u.y+(R01()-.5)*10,u.s]);
-      if(!(b.t%1.1>dt0)&&!b.sea)for(const u of b.u)if(u.eng&&R01()<.5)BT.mark.push([u.x+(R01()-.5)*13,u.y+(R01()-.5)*10,u.s]);
-      if(r.over){BT.play=false;const over=r.over;BT.timer=setTimeout(()=>{if(S.battle===b&&b.phase==='fight'){endBattle(b,over===1?'win':'lose');showBattle()}},900);break}}
-    if(BT.mark.length>160)BT.mark.splice(0,BT.mark.length-160);if(now-(BT.pt||0)>350){BT.pt=now;if(BT.sel!=='all'&&!b.u.some(u=>u.id===BT.sel))BT.sel=null;paintBattle()}if(now-(BT.sv||0)>4000){BT.sv=now;save()}}
-  const g=cv.getContext('2d');g.setTransform(3,0,0,3,0,0);
-  const LD=LANDF[b.land],C=TCOL[LD[1]]||TCOL.temperate,dry=LD[1]==='desert';
-  for(let y=0;y<BH;y++)for(let x=0;x<BW;x++){const X=x*32,Y=y*32,t=b.f[y*BW+x],sea=b.sea,wt=t==='w'||t==='f';PX(g,X,Y,sea?'#2f7d98':wt?'#3d8aa3':C[0],32,32);
-    if(sea){for(let i=0;i<3;i++)PX(g,X+(x*37+y*17+i*41+(now/260|0))%30,Y+(x*13+y*29+i*23)%31,'#5fa9bf',4,1)}
-    else for(let i=0;i<6;i++)PX(g,X+(x*37+y*17+i*41)%31,Y+(x*13+y*29+i*23)%31,wt?'#6fb0c2':i%2?C[1]:'#00000016',wt?5:i%2?4:2,i%2?2:1);
-    if(t==='s'){g.fillStyle='#8fd0c855';g.beginPath();g.ellipse(X+16,Y+16,15,12,0,0,7);g.fill();for(let i=0;i<3;i++)PX(g,X+6+i*8,Y+12+i*3,'#d9f0ea',5,1)}
-    if(t==='i'){g.fillStyle='#9ad2cc';g.beginPath();g.ellipse(X+16,Y+17,16,14,0,0,7);g.fill();g.fillStyle='#dcc68c';g.beginPath();g.ellipse(X+16,Y+16,13,11,0,0,7);g.fill();g.fillStyle='#6d9a4c';g.beginPath();g.ellipse(X+16,Y+15,9,7,0,0,7);g.fill();for(const[a,c]of[[11,6],[17,9]]){PX(g,X+a+2,Y+c+5,'#4b301f',2,6);PX(g,X+a-1,Y+c+1,'#2f5a35',8,5)}}
-    if(t==='f'){PX(g,X+5,Y,'#b08a55',22,32);for(let i=0;i<8;i++)PX(g,X+5,Y+i*4,'#8a683c',22,1)}
-    if(t==='W'||t==='G'||t==='o'){const s='#9a8f7a',d='#6f6656';if(t!=='o'){PX(g,X,Y+4,s,32,24);PX(g,X,Y+26,d,32,4);for(let i=0;i<4;i++)PX(g,X+i*8,Y,s,5,5);for(let j=0;j<4;j++)for(let i=0;i<4;i++)PX(g,X+i*8+(j%2)*4,Y+7+j*5,d,1,4)}
-      if(t==='G'){const hp=clampN((b.gate&&b.gate[y*BW+x]||0)/gateHP(b.foe0),0,1);PX(g,X+7,Y+8,'#4a2f1d',18,22);for(let i=0;i<3;i++)PX(g,X+9+i*6,Y+9,'#6b4429',3,20);PX(g,X+4,Y+1,'#1a1210',24,3);PX(g,X+4,Y+1,'#f0c35a',Math.round(24*hp),3)}
-      if(t==='o'){PX(g,X,Y+4,s,5,26);PX(g,X+27,Y+4,s,5,26);PX(g,X+8,Y+22,'#4a2f1d',7,3);PX(g,X+16,Y+12,'#4a2f1d',8,3)}}
-    if(t==='h'){g.fillStyle=dry?'#b8985f':'#8a7f52';g.beginPath();g.ellipse(X+16,Y+19,16,12,0,0,7);g.fill();g.fillStyle=dry?'#d9bd84':'#b5a76f';g.beginPath();g.ellipse(X+16,Y+14,13,9,0,0,7);g.fill()}
-    if(t==='t')for(const[a,c]of[[3,4],[19,2],[11,14],[24,18],[1,20]]){PX(g,X+a+2,Y+c+8,'#4b301f',2,3);PX(g,X+a,Y+c+2,'#2f5a35',7,6);PX(g,X+a+1,Y+c,'#437a45',5,4)}}
-  if(b.phase==='plan'){g.fillStyle='#ffffff1c';g.fillRect(0,192,224,96);PX(g,0,192,'#fff4d088',224,1)}
-  for(const[x,y,s]of BT.mark){const X=x*KX,Y=y*KX+5;if(b.sea){PX(g,X-3,Y,'#6b4429',6,1);PX(g,X+1,Y-2,'#4a2f1d',2,2)}else{PX(g,X-3,Y,s?'#8f2f2a':'#2a5688',5,2);PX(g,X+2,Y,'#a96b45',2,2)}}
-  // เส้นทางของกองที่เลือก
-  const SEL=b.phase==='end'?[]:b.u.filter(u=>u.s===0&&(BT.sel==='all'||BT.sel===u.id));
-  for(const u of SEL){const X=u.x*KX,Y=u.y*KX;g.strokeStyle='#fff8d0';g.lineWidth=1.2;g.beginPath();g.ellipse(X,Y+6,19,11,0,0,7);g.stroke();const t=u.o==='mv'?{x:u.tx,y:u.ty}:u.o==='at'?b.u.find(q=>q.id===u.tg):null;if(t){g.setLineDash([4,3]);g.strokeStyle=u.o==='at'?'#ff9a7a':'#fff8d0';g.beginPath();g.moveTo(X,Y);g.lineTo(t.x*KX,t.y*KX);g.stroke();g.setLineDash([])}}
-  for(const u of b.u.slice().sort((a,c)=>a.y-c.y))drawTroop(g,b,u,now,b.phase==='plan'&&u.hid&&!b.scout);
-  if(b.phase==='plan')for(const u of b.u)if(u.s===0){const X=u.x*KX,Y=u.y*KX-24;g.fillStyle='#fff8e6';g.strokeStyle='#2b0f18';g.lineWidth=1;const q=u.o;if(q==='hold'){PX(g,X-3,Y+1,'#fff8e6',6,4)}else if(q==='wait')for(let i=0;i<3;i++)PX(g,X-4+i*3,Y+2,'#fff8e6',2,2);else{const d=q==='left'?-4:q==='right'?4:0;g.beginPath();g.moveTo(X+d,Y-6);g.lineTo(X+d-4,Y);g.lineTo(X+d+4,Y);g.closePath();g.fill();if(d)PX(g,Math.min(X,X+d),Y,'#fff8e6',Math.abs(d)+1,2)}}
-  BT.fx=BT.fx.filter(f=>now<f.t+f.d);for(const f of BT.fx){if(now<f.t)continue;const[x,y,X,Y,k,s]=f.s,z=(now-f.t)/f.d,ax=x*KX,ay=y*KX,ex=X*KX,ey=Y*KX;
-    if(k===3){if(z<.8)for(let i=0;i<4;i++)PX(g,(ax+ex)/2+Math.cos(i*1.6+ax)*8*z,(ay+ey)/2+Math.sin(i*1.6)*6*z,'#fff4d0',2,2)}
-    else if(k===2){g.fillStyle=z<.4?'#ffd24acc':'#ff7a3b88';g.beginPath();g.arc(ex,ey,6+26*z,0,7);g.fill()}
-    else for(let i=0;i<(k?2:6);i++){const w=clampN(z*1.15-i*.02,0,1),j=(i-2.5)*3;PX(g,ax+(ex-ax)*w+j,ay+(ey-ay)*w-Math.sin(w*3.14)*(k?20:15)+(i%2)*3,s?'#ffb199':'#fff4d0',k?3:2,k?3:1)}
-    if(k===1&&z>.88)PX(g,ex-5,ey-5,'#fff4d0aa',10,8)}
-  if(b.sea&&S.era<3){g.save();g.translate(206,18);g.fillStyle='#14231fcc';g.beginPath();g.arc(0,0,14,0,7);g.fill();g.rotate(b.wind);g.fillStyle='#fff4d0';g.beginPath();g.moveTo(10,0);g.lineTo(-2,-6);g.lineTo(-2,6);g.closePath();g.fill();g.fillRect(-9,-1.5,8,3);g.restore()}
-  if(b.phase==='fight'&&!BT.play&&!BT.end){g.fillStyle='#14231fcc';g.fillRect(4,4,58,14);g.fillStyle='#f0c35a';g.font='bold 9px sans-serif';g.textAlign='left';g.fillText('หยุดสั่งการ',9,14)}
-  BT.raf=requestAnimationFrame(drawBattle)}
-
 // ---------- หน้าจอศึก ----------
 const bodds=b=>{const r=b.me0/Math.max(1,b.foe0)/(b.walls?1.3:1);return r>1.35?['g','ได้เปรียบมาก']:r>1.1?['g','ได้เปรียบ']:r>.9?['','สูสี']:r>.7?['r','เสียเปรียบ ต้องวางแผนดีมาก']:['r','เสียเปรียบมาก']};
 const bPlace=b=>b.sea?(b.kind==='op'?`ศึกทางเรือหน้า${PROV[b.to][0]}`:`สกัด${b.fn}กลางทะเล`):b.kind==='op'?`ศึกชิง${PROV[b.to][0]}`:`สกัด${b.fn}นอกเมือง`;
-const scoutCost=()=>40*(1+S.era),windT=b=>S.era>=3?'':`ลมพัดไปทาง${{0:'ขวา',1.571:'ล่าง',3.142:'ซ้าย','-1.571':'บน'}[b.wind]} แล่นตามลมเร็วขึ้น 30%`;
+const scoutCost=()=>40*(1+S.era),windT=b=>S.era>=3?'':`ลมพัดไปทาง${{0:'ล่าง',1.571:'ซ้าย',3.142:'บน','-1.571':'ขวา'}[b.wind]} แล่นตามลมเร็วขึ้น 30%`;
 function showBattle(){
   fixBattle();const b=S.battle,el=$('modal');if(!b)return;setTool(null);select(null);closePanel();el.hidden=false;clearTimeout(BT.timer);
   if(b.phase==='ask'){const[c,t]=bodds(b),op=b.kind==='op';
@@ -237,15 +178,15 @@ function showBattle(){
   else if(b.phase==='end'){const r=b.res,w=r.how==='win',op=b.kind==='op';
     el.innerHTML=`<div class="sheet"><div class="in"><h2>${b.yielded?'เขาเปิดประตูเมือง':w?'ชนะศึก':r.how==='back'?'ถอยทัพ':'พ่ายศึก'}</h2><p>${bPlace(b)}${b.yielded?' จบโดยไม่มีใครต้องตาย':w?` ศัตรูไม่เหลือกองที่ยังสู้ รบกัน ${b.turn} วินาที`:r.how==='back'?' คุณสั่งถอยก่อนรู้ผล':` กองสุดท้ายของเราแตก รบกัน ${b.turn} วินาที`}</p>${r.com?`<p class="truth">${r.com}</p>`:''}<p>${b.sea?`เสียเรือ <b>${r.sunk}</b> จาก ${b.sh} ลำ${op?` · เสียทหาร <b>${r.loss}</b> จาก ${b.n} หมวด`:''}`:`เสียทหาร <b>${r.loss}</b> จาก ${b.n} หมวด`} · ศัตรูเสียกำลัง ${r.foe}%${r.fled?` (หนีไป ${r.fled}%)`:''}</p>
     <p>${b.sea&&op?(w?`ทะเลเปิดแล้ว ทัพกำลังขึ้นฝั่งที่${PROV[b.to][0]}`:'ทัพขึ้นฝั่งไม่ได้ เรือที่เหลือกำลังกลับบ้าน'):op?(w?`${PROV[b.to][0]}เป็นของคุณแล้ว`:'ทัพที่เหลือกำลังเดินทางกลับ'):w?'ผู้บุกรุกแตกพ่ายก่อนถึงเมือง':`ผู้บุกรุกเหลือกำลัง ${r.left} และยังมุ่งหน้าเข้าเมือง`}</p>${w||!r.loss&&!r.sunk?'':`<p class="d">${b.sea?'ลองใช้เรือไฟชนเรือพาย หรือแล่นตามลมเข้าหาเขา':b.form==='wedge'?'ลิ่มแพ้กองยิงที่ตั้งรับ ลองอ้อมปีก':'ลองส่งสายสืบก่อนรบ แล้วเลือกกองที่ชนะทางเขา'}</p>`}<div class="acts"><button class="go" data-b="done">${b.sea&&op&&w?'ขึ้นฝั่ง':b.sea&&!op&&!w?'เตรียมสู้บนบก':'กลับเมือง'}</button></div></div></div>`}
-  else{el.innerHTML=`<div class="sheet wide"><div class="in battle"><canvas id="bcv" width="672" height="864" role="img" aria-label="สนามรบ ฝ่ายเราอยู่ล่าง ศัตรูอยู่บน"></canvas><div class="bside"><h2>${bPlace(b)}</h2><p class="d">${b.sea?`ทะเล${windT(b)?' · '+windT(b):''}`:`${TKIND[LANDF[b.land][0]]} · ${LANDF[b.land][2]}`}</p><div id="bHead"></div><div id="bBody"></div></div></div></div>`;
-    $('bcv').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();tapField(b,clampN((e.clientX-r.left)/r.width*FW,9,FW-9),clampN((e.clientY-r.top)/r.height*FH,5,FH-5))};
+  else{el.innerHTML=`<div class="sheet wide"><div class="in battle"><canvas id="bcv" width="${FVW*3}" height="${VH*3}" role="img" aria-label="สนามรบ ฝ่ายเราอยู่ซ้าย ศัตรูอยู่ขวา"></canvas><div class="bside"><h2>${bPlace(b)}</h2><p class="d">${b.sea?`ทะเล${windT(b)?' · '+windT(b):''}`:`${TKIND[LANDF[b.land][0]]} · ${LANDF[b.land][2]}`}</p><div id="bHead"></div><div id="bBody"></div></div></div></div>`;
+    $('bcv').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();tapField(b,clampN(((e.clientY-r.top)/r.height*VH-VS)/VK,9,FW-9),clampN(FH-(e.clientX-r.left)/r.width*FH,5,FH-5))};
     if(!BT.raf)BT.raf=requestAnimationFrame(drawBattle);paintBattle()}
   el.querySelectorAll('.in')[0].onclick=e=>{const t=e.target.closest('[data-b]');if(t&&!t.disabled)BA[t.dataset.b.split(':')[0]](t.dataset.b.split(':')[1])}}
 // แตะสนาม: เลือกกองเรา แล้วแตะศัตรูเพื่อตี หรือแตะพื้นเพื่อเดินไป
 function tapField(b,x,y){
   const plan=b.phase==='plan',mine=unear(b,x,y,8.5,u=>!u.s&&!u.fl),foe=unear(b,x,y,10,u=>u.s&&!u.fl),SEL=b.u.filter(u=>u.s===0&&!u.fl&&(BT.sel==='all'||u.id===BT.sel));BT.tip='';
   if(mine&&!(SEL.length&&foe&&dist2(foe,{x,y})<dist2(mine,{x,y})))BT.sel=BT.sel===mine.id?null:mine.id;
-  else if(plan){if(foe)BT.tip=foe.hid&&!b.scout?'ยังไม่รู้ว่ากองนี้คืออะไร ส่งสายสืบเพื่อดู':`กองนี้คือ${uname(foe.t)}`;else if(SEL.length===1){if(y>86&&!solid(b,x,y)){SEL[0].x=x;SEL[0].y=y;save()}else BT.tip='วางได้เฉพาะในเขตสว่างด้านล่าง'}else BT.tip='แตะกองของเราก่อน'}
+  else if(plan){if(foe)BT.tip=foe.hid&&!b.scout?'ยังไม่รู้ว่ากองนี้คืออะไร ส่งสายสืบเพื่อดู':`กองนี้คือ${uname(foe.t)}`;else if(SEL.length===1){if(y>86&&!solid(b,x,y)){SEL[0].x=x;SEL[0].y=y;save()}else BT.tip='วางได้เฉพาะในเขตสว่างด้านซ้าย'}else BT.tip='แตะกองของเราก่อน'}
   else if(SEL.length){if(foe&&b.phase==='fight')for(const u of SEL){u.o='at';u.tg=foe.id}
     else{const cx=SEL.reduce((a,u)=>a+u.x,0)/SEL.length,cy=SEL.reduce((a,u)=>a+u.y,0)/SEL.length;for(const u of SEL){u.o='mv';u.tx=clampN(x+u.x-cx,6,FW-6);u.ty=clampN(y+u.y-cy,6,FH-6)}}save()}
   paintBattle()}
