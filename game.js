@@ -639,7 +639,7 @@ function intro(){
   const c=NAT[pickC],t=el.scrollTop;el.innerHTML=`<div class="sheet wide"><canvas id="pic"></canvas><div class="in"><h2>บัลลังก์แห่งเอเชีย</h2>
   <p>ปี 1206 มองโกลเพิ่งรวมเผ่า คุณจะสร้างเมืองหลวงและนำผู้คนของคุณไปจนถึงปี 2000 เลือกเองว่าจะวางอะไรไว้ตรงไหน จะไว้ใจใคร และจะเป็นผู้นำแบบไหน</p>
   <h3>คุณจะเป็นใคร</h3><div class="civs">${Object.keys(HOME).map(k=>`<button data-c="${k}" class="${k===pickC?'on':''}"><i style="background:${NAT[k].col}"></i>${NAT[k].n}</button>`).join('')}</div>
-  <div class="civ"><b>${c.n}</b> นำโดย${c.ti} ${c.ruler} · ${REG[c.reg].n} · กำลังเริ่มต้น ${c.base}<br>${c.d}<br><span class="g">${modText(c.eff)}</span></div>
+  <div class="civ"><b>${c.n}</b> นำโดย${c.ti} ${c.ruler} · ${REG[c.reg].n} · กำลังเริ่มต้น ${c.base}<br>${c.d}<br><span class="g">${modText(c.eff)}</span><br>♪ เพลงประจำเผ่า ${songLine(pickC)}</div>
   <h3>เป้าหมายของคุณ</h3><div class="civs">${Object.entries(GN).map(([k,v])=>`<button data-g="${k}" class="${k===pickG?'on':''}">${v[0]}</button>`).join('')}</div><p class="d">${GN[pickG][1]}</p>
   <p class="d">ลากเพื่อเลื่อนแผนที่ หมุนล้อเพื่อซูม ปุ่ม R หมุนอาคาร เว้นวรรคหยุดเวลา และวางผังตอนหยุดได้ สิ่งที่ตัดสินไปแล้วย้อนไม่ได้</p>
   <div class="acts"><button class="go" id="start">เริ่มครองเมือง</button>${run?'<button id="back">กลับไปเกมเดิม</button>':''}${old1?'<a href="prototype/index.html">เปิดเมืองต้นแบบเดิมของคุณ</a>':''}</div>${run?'<p class="r">เริ่มเกมใหม่จะลบเกมที่เล่นอยู่</p>':''}
@@ -649,7 +649,7 @@ function intro(){
   if($('cOut'))$('cOut').onclick=async()=>{let c;try{c=await packSave()}catch(e){return msg('เบราว์เซอร์นี้สร้างรหัสไม่ได้')}if(!$('code'))return;$('code').value=c;try{await navigator.clipboard.writeText(c);msg('คัดลอกแล้ว')}catch(e){$('code').select();msg('เลือกข้อความให้แล้ว กดคัดลอกได้เลย')}};
   $('cIn').onclick=async()=>{let o;try{o=await openSave($('code').value)}catch(e){return msg('รหัสไม่ถูกต้องหรือไม่ครบ')}resume(o);save()};
   el.scrollTop=t;drawPic($('pic'),{steppe:'era0',desert:'era0',tropic:'treasure',temperate:'info'}[c.biome]);
-  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{pickC=b.dataset.c;intro()});el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pickG=b.dataset.g;intro()});
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{pickC=b.dataset.c;SND.hear(pickC);intro()});el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pickG=b.dataset.g;intro()});
   $('start').onclick=()=>{playing=true;newGame(pickC,pickG);recalc();el.hidden=true;el.innerHTML='';center(26,25);save()};if($('back'))$('back').onclick=()=>{el.hidden=true;el.innerHTML=''}}
 let prev=0,uiT=0;
 function loop(t){

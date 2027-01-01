@@ -27,32 +27,39 @@ const SND=(()=>{
   const tap=(t,v,f=1700)=>hiss(t,v,.05,f,2.5,mus);
   const flute=(n,t,d,v)=>{const f=hz(n),o=A.createOscillator(),o2=A.createOscillator(),l=A.createOscillator(),lg=A.createGain(),g=A.createGain(),g2=A.createGain();o.type='sine';o2.type='triangle';o.frequency.setValueAtTime(f*.985,t);o.frequency.linearRampToValueAtTime(f,t+.07);o2.frequency.value=f*2;g2.gain.value=.12;l.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.007,t+d*.6);l.connect(lg);lg.connect(o.frequency);env(g,t,.06,v,Math.max(.02,d-.12),.18);o.connect(g);o2.connect(g2);g2.connect(g);send(g,.6);for(const q of[o,o2,l]){q.start(t);q.stop(t+d+.4)}hiss(t,v*.12,.12,f*2,1,mus)};
   const bow=(n,t,d,v,cut=1300)=>{const f=hz(n),b=A.createBiquadFilter(),g=A.createGain(),l=A.createOscillator(),lg=A.createGain();b.type='lowpass';b.frequency.value=cut;b.Q.value=2;l.frequency.value=5.6;lg.gain.value=f*.006;l.connect(lg);l.start(t);l.stop(t+d+.4);for(const k of[1,1.004]){const o=A.createOscillator();o.type='sawtooth';o.frequency.value=f*k;lg.connect(o.frequency);o.connect(b);o.start(t);o.stop(t+d+.4)}b.connect(g);env(g,t,.09,v,Math.max(.02,d-.15),.25);send(g,.45)};
-  // แต่ละสาย: บันไดเสียง จังหวะ และเครื่องดนตรี
-  const ST={
-    khmer:{sc:[0,2,4,7,9],bpm:88,root:60,lead:'mallet',sub:'flute',dr:'gong'},sea:{sc:[0,2,4,7,9],bpm:94,root:62,lead:'mallet',sub:'pluck',dr:'gong'},
-    east:{sc:[0,2,4,7,9],bpm:72,root:62,lead:'pluck',sub:'flute',dr:'soft'},india:{sc:[0,1,4,5,7,8,11],bpm:84,root:57,lead:'sitar',sub:'flute',dr:'tabla'},
-    islam:{sc:[0,1,4,5,7,8,10],bpm:86,root:57,lead:'oud',sub:'flute',dr:'frame'},steppe:{sc:[0,3,5,7,10],bpm:96,root:55,lead:'bow',sub:'pluck',dr:'horse'}};
-  let song=null,next=0,step=0,want='city',rest=0;
+  // เครื่องดนตรีประจำถิ่น
+  const metal=(n,t,v)=>{const f=hz(n);tone('sine',f,t,.003,v,0,1.7,mus,.5);tone('sine',f*1.006,t,.003,v*.5,0,1.5,mus);tone('sine',f*2.71,t,.002,v*.3,0,.6,mus);tone('sine',f*5.15,t,.001,v*.12,0,.2,mus)};
+  const reed=(n,t,d,v)=>{const f=hz(n),o=A.createOscillator(),b=A.createBiquadFilter(),g=A.createGain(),l=A.createOscillator(),lg=A.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f*.96,t);o.frequency.linearRampToValueAtTime(f,t+.06);l.frequency.value=5.8;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.01,t+d*.7);l.connect(lg);lg.connect(o.frequency);b.type='bandpass';b.frequency.value=Math.min(2400,f*3);b.Q.value=.9;o.connect(b);b.connect(g);env(g,t,.04,v,Math.max(.02,d-.1),.12);send(g,.45);for(const q of[o,l]){q.start(t);q.stop(t+d+.3)}};
+  const slide=(n,t,d,v)=>{const f=hz(n),o=A.createOscillator(),o2=A.createOscillator(),g=A.createGain(),g2=A.createGain(),l=A.createOscillator(),lg=A.createGain(),r=Math.max(.5,d);o2.type='triangle';g2.gain.value=.25;for(const[q,k]of[[o,1],[o2,2]]){q.frequency.setValueAtTime(f*k*.89,t);q.frequency.linearRampToValueAtTime(f*k,t+.11)}l.frequency.value=6;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.014,t+r*.6);l.connect(lg);lg.connect(o.frequency);o.connect(g);o2.connect(g2);g2.connect(g);env(g,t,.008,v,r*.3,r*.9);send(g,.55);for(const q of[o,o2,l]){q.start(t);q.stop(t+r*1.3)}};
+  const longHorn=(n,t,d,v)=>{const b=A.createBiquadFilter(),g=A.createGain();b.type='lowpass';b.frequency.setValueAtTime(160,t);b.frequency.linearRampToValueAtTime(520,t+d*.5);b.frequency.linearRampToValueAtTime(180,t+d);b.connect(g);env(g,t,d*.3,v,d*.3,d*.4);send(g,.5);for(const k of[1,1.007]){const o=A.createOscillator();o.type='sawtooth';o.frequency.value=hz(n)*k;o.connect(b);o.start(t);o.stop(t+d+.1)}};
+  let song=null,next=0,step=0,want='city',rest=0,pv='',turn=0,lastC='';
+  // เมืองที่ยึดมาเล่นเพลงของคนที่นั่น  pv คือเพลงที่ผู้เล่นกดฟังเอง
+  const who=()=>{if(pv)return pv;const o=S.at&&S.at!==S.home&&PROV[S.at]?PROV[S.at][3]:'';return SONG[o]?o:SONG[S.civ]?S.civ:'khmer'};
   const deg=(s,d)=>{const n=s.sc.length;return s.root+Math.floor(d/n)*12+s.sc[((d%n)+n)%n]};
-  function motif(s,hi){const m=[];let p=pick1([0,2,4])+(hi?s.sc.length:0);for(let i=0;i<16;){const L=i%4===0?pick1([2,2,4,3,1]):pick1([1,1,2,2]);m.push([i,p,Math.min(L,16-i),Math.random()<.13]);i+=L;p+=pick1([-2,-1,-1,1,1,2,0]);const lo=hi?3:-2,up=hi?11:7;if(p<lo)p=lo+1;if(p>up)p=up-2}m[m.length-1][1]=pick1([0,s.sc.length]);return m}
-  function compose(kind){const st=ST[NAT[S.civ].style]||ST.east,s=kind==='war'?{...st,bpm:st.bpm*.35+100,war:1}:st,a=motif(s),b=motif(s,1),a2=a.map((n,i)=>i>a.length-3?[n[0],n[1]+pick1([-1,1]),n[2],n[3]]:n);a2[a2.length-1][1]=0;
-    song={s,kind,form:[a,a2,b,a2,a,b,a,a2],ch:[0,pick1([3,4]),pick1([2,3]),0],len:128};step=0;next=A.currentTime+.15}
-  const lead=(k,n,t,d,v)=>{k==='mallet'?(mallet(n,t,v*.3),mallet(n+12,t+.012,v*.1)):k==='sitar'?pluck(n,t,v*.55,.95,.45):k==='oud'?pluck(n-12,t,v*.7,.6,.35):k==='bow'?bow(n,t,d,v*.1):k==='flute'?flute(n+12,t,d,v*.13):pluck(n,t,v*.55,.45,.5)};
+  function motif(s,hi){const m=[],W=s.m*2;let p=pick1([0,2,4])+(hi?s.sc.length:0);for(let i=0;i<W;){const L=Math.min(W-i,i%4===0?pick1([2,2,4,3,1]):pick1([1,1,2,2]));m.push([i,p,L,Math.random()<.13]);i+=L;p+=pick1([-2,-1,-1,1,1,2,0]);const lo=hi?3:-2,up=hi?11:7;if(p<lo)p=lo+1;if(p>up)p=up-2}m[m.length-1][1]=pick1([0,s.sc.length]);return m}
+  // รอบแรกเล่นเพลงประจำเผ่าเต็มเพลง รอบถัดไปสลับกับท่อนด้นสดในสำเนียงเดียวกัน
+  function compose(kind){const c=who(),q=SONG[c];if(c!==lastC){for(const k in KS)delete KS[k];lastC=c;turn=0}
+    const s=kind==='war'?{...q,bpm:q.bpm*.35+100,war:1}:q,a=songNotes(q.a),a2=songNotes(q.a2),b=songNotes(q.b),b2=songNotes(q.b2);let form=[a,a2,b,b2,a,a2];
+    if(kind!=='war'){if(pv||turn%2===0)form=[a,a2,a,a2,b,b2,a,a2];else{const x=motif(s),y=motif(s,1);form=[a,a2,x,a2,y,b2,a,a2]}turn++}
+    song={s,kind,civ:c,form,len:form.length*q.m*2};step=0;next=A.currentTime+.15}
+  const lead=(k,n,t,d,v)=>{k==='mallet'?(mallet(n,t,v*.3),mallet(n+12,t+.012,v*.1)):k==='metal'?(metal(n,t,v*.24),metal(n+12,t+.01,v*.07)):k==='sitar'?pluck(n,t,v*.55,.95,.45):k==='oud'?pluck(n-12,t,v*.7,.6,.35):k==='pipa'?(pluck(n,t,v*.5,.85,.25),d>.5&&pluck(n,t+d/2,v*.25,.85,.25)):k==='zheng'?(pluck(n,t,v*.5,.6,.6),d>.6&&pluck(n-12,t+.03,v*.25,.5,.6)):k==='koto'?(pluck(n,t,v*.6,.8,.6),d>1&&pluck(n+12,t+d*.5,v*.14,.7,.7)):k==='harp'?(pluck(n,t,v*.5,.3,.6),pluck(n+12,t+.015,v*.18,.4,.6)):k==='bow'?bow(n,t,d,v*.1):k==='erhu'?bow(n+12,t,d,v*.075,2100):k==='reed'?reed(n,t,d,v*.2):k==='danbau'?slide(n+12,t,d,v*.15):k==='flute'?flute(n+12,t,d,v*.13):k==='shaku'?(flute(n,t,d,v*.17),hiss(t,v*.03,Math.min(.5,d),hz(n)*3,1,mus)):pluck(n,t,v*.55,.45,.5)};
+  const SOFT={bow:1,erhu:1,reed:1,danbau:1,shaku:1};
   function pump(){
-    if(!A||A.state!=='running'||!opt.on||opt.m<.02)return;
-    if(!song||song.kind!==want){if(song&&want==='city'&&rest<A.currentTime&&song.kind==='war')rest=A.currentTime+2.5;if(A.currentTime<rest)return;compose(want)}
+    if(!A||A.state!=='running'||!S||!opt.on||opt.m<.02)return;const kd=pv?'city':want,c=who();
+    if(!song||song.kind!==kd||song.civ!==c){if(song&&kd==='city'&&rest<A.currentTime&&(song.kind==='war'||song.civ!==c)){rest=A.currentTime+(song.kind==='war'?2.5:.8);song=null}if(A.currentTime<rest&&kd!=='war')return;compose(kd)}
     if(next<A.currentTime-.5)next=A.currentTime+.1;
     while(next<A.currentTime+.45){
-      const{s,form,ch}=song,e=60/s.bpm/2,bar=step>>3,i=step%16,ph=(step>>4)%form.length,t=next+rn(0,.012),r=ch[bar%4],war=s.war,q=step%8,thin=step<16||step>=112;
-      for(const[at,p,L,orn]of form[ph])if(at===i){const n=deg(s,p),v=rn(.75,1);lead(s.lead,n,t,L*e*.95,v*(war?.75:1));if(orn&&s.lead!=='bow'){lead(s.lead,deg(s,p+1),t-.07,.1,v*.4)}if(s.lead==='mallet'&&L>=3)for(let k=1;k<L*2;k++)mallet(n,t+k*e/2,.07*v)}
-      if(ph%4===2&&!thin&&!war)for(const[at,p,L]of form[ph])if(at===i&&L>1)lead(s.sub,deg(s,p-2),t,L*e*.9,.7);
-      if(q===0)pluck(deg(s,r)-24,t,.62,.2,.2);if(q===4)pluck(deg(s,r+(s.sc.length>5?4:3))-24,t,.42,.2,.2);if(!thin&&(q===2||q===6||q===7)&&!war)pluck(deg(s,r+pick1([0,2,4]))-12,t,.2,.3,.3);
-      if(step%32===0&&(s.dr==='gong'||war))gongM(t,war?.16:.12,s.root>60?98:88);
-      if(s.dr==='tabla'||s.dr==='frame'||s.dr==='horse'){if(q===0&&step%16===0){const o=hz(s.root-24);tone('sawtooth',o,t,1.2,.022,e*12,2,mus,.3);tone('sine',o*1.5,t,1.2,.03,e*12,2,mus,.3)}}
-      if(war){if(q===0||q===3||q===6)drumM(t,q?.34:.5,62);if(q===2||q===4||q===5||q===7)drumM(t,.13,120);tap(t,.05,3200);if(step%16===0)bow(deg(s,r)-24,t,e*7,.075,620);if(step%16===8)bow(deg(s,r+2)-24,t,e*7,.06,620)}
-      else if(!thin){if(s.dr==='tabla'){if([0,3,6].includes(q))drumM(t,.17,95);else if(q!==5)tap(t,.05,2100)}else if(s.dr==='frame'){if(q===0||q===5)drumM(t,.18,82);if(q===3||q===6)tap(t,.07,1500)}else if(s.dr==='horse'){if(q%4===0)drumM(t,.16,80);if(q%4===2||q%4===3)tap(t,.05,900)}else if(s.dr==='gong'){if(q===4)drumM(t,.1,110);if(q%2)tap(t,.022,4200)}else if(q===0&&bar%2===0)drumM(t,.09,70)}
-      next+=e;step++;if(step>=song.len){if(war)compose('war');else{song=null;rest=A.currentTime+rn(5,11)}break}}
+      const{s,form}=song,M=s.m,W=M*2,e=60/s.bpm/2,bar=step/M|0,i=step%W,ph=(step/W|0)%form.length,t=next+rn(0,.012),r=s.ch[bar%4],war=s.war,q=step%M,mid=M/2,thin=step<W&&!war;
+      for(const[at,p,L,orn]of form[ph])if(at===i){const n=deg(s,p),v=rn(.8,1);lead(s.lead,n,t,L*e*.95,v*(war?.8:1));if(orn&&!SOFT[s.lead])lead(s.lead,deg(s,p+1),Math.max(A.currentTime,t-.07),.1,v*.4);if(s.lead==='mallet'&&L>=3)for(let k=1;k<L*2;k++)mallet(n,t+k*e/2,.07*v)}
+      if(ph>1&&ph%2===0&&!war)for(const[at,p,L]of form[ph])if(at===i&&L>1)lead(s.sub,deg(s,p>4?p-s.sc.length:p),t,L*e*.9,.6);
+      if(q===0)pluck(deg(s,r)-24,t,.62,.2,.2);if(q===mid)pluck(deg(s,r+(s.sc.length>5?4:3))-24,t,.4,.2,.2);if(!thin&&!war&&s.bpm>70&&(q===2||q===M-1))pluck(deg(s,r+pick1([0,2,4]))-12,t,.18,.3,.3);
+      if(q===0&&(war?bar%4===0:s.gg&&bar%s.gg===0))gongM(t,war?.16:.11,s.root>60?98:88);
+      if(!war&&step%W===0){const o=hz(s.root-24);if(s.dn){tone('sawtooth',o,t,1.2,.022,e*W*.7,1.5,mus,.3);tone('sine',o*1.5,t,1.2,.03,e*W*.7,1.5,mus,.3)}if(s.hn&&ph%2===0)longHorn(s.root-24,t,e*W*.9,.16)}
+      if(war){if(q===0||q===3||q===6)drumM(t,q?.34:.5,62);else drumM(t,.13,120);tap(t,.05,3200);if(i===0)bow(deg(s,r)-24,t,e*(M-1),.075,620);if(i===M)bow(deg(s,r+2)-24,t,e*(M-1),.06,620)}
+      else if(!thin){const k=s.k[q],h=s.h[q];if(k!=='.')drumM(t,k==='x'?.19:.1,s.kf);if(h!=='.')tap(t,h==='x'?.07:.035,s.hf)}
+      next+=e;step++;if(step>=song.len){if(war)compose('war');else{song=null;if(pv){pv='';rest=A.currentTime+3;if(panel==='snd')renderPanel()}else rest=A.currentTime+rn(5,11)}break}}
   }
+  function hear(c){pv=SONG[c]?c:'';song=null;rest=0;if(c)start()}
   const F={
     click:t=>{tone('triangle',620,t,.001,.13,0,.05,sfxG,0,420)},
     road:t=>{hiss(t,.4,.09,420,1.2,sfxG);tone('sine',120,t,.002,.35,0,.08,sfxG,0,70)},
@@ -79,7 +86,7 @@ const SND=(()=>{
   // ฟังสถานะเกมแล้วเลือกเสียง
   let P={},amb=3;
   function tick(dt){
-    if(!A||!S)return;const b=S.battle,fight=!!b&&b.phase==='fight',bt=b&&!b.over?b.phase:'';want=b&&b.phase!=='end'||S.walk.some(w=>w.kind==='raid'&&w.str)?'war':'city';
+    if(!S)return;if(pv&&$('modal').hidden&&panel!=='snd'){pv='';song=null;rest=0}if(!A)return;const b=S.battle,fight=!!b&&b.phase==='fight',bt=b&&!b.over?b.phase:'';want=b&&b.phase!=='end'||S.walk.some(w=>w.kind==='raid'&&w.str)?'war':'city';
     const wet=S.clock<RAIN&&!S.dryNow&&!panel&&!b&&$('modal').hidden&&S.speed>0?.05:0;if(P.wet!==wet){P.wet=wet;rain.gain.setTargetAtTime(wet,A.currentTime,1)}
     const raid=!!raidOn(),end=b&&b.phase==='end'?b.res&&b.res.how:'',ev=!!S.evt,c=!!S.council,now={civ:S.civ,era:S.era,raid,end,bt,ev,c,nk:-(S.flags.nuked||0),ops:S.ops.length};
     if(P.now&&P.now.civ===S.civ){const o=P.now;if(now.era>o.era)play('gong');if(raid&&!o.raid)play('horn');if(end&&!o.end)play(end==='win'?'win':'lose');if(bt==='fight'&&o.bt!=='fight')play('horn');if(bt&&!o.bt&&bt!=='fight')play('drum');if(ev&&!o.ev)play('bell');if(c&&!o.c)play('gong');if(now.ops>o.ops)play('drum');if(o.nk>now.nk)play('boom')}else song=null;P.now=now;
@@ -88,9 +95,9 @@ const SND=(()=>{
   const gate=()=>start();for(const e of['pointerup','keydown','touchend'])addEventListener(e,gate,{passive:true});
   document.addEventListener('visibilitychange',()=>{if(!A)return;document.hidden?A.suspend():A.resume()});
   document.addEventListener('click',e=>{const q=e.target.closest&&e.target.closest('button');if(q&&!q.disabled)play('click')},true);
-  return{play,tick,opt,set(k,v){opt[k]=v;store();vol()},get ctx(){return A},get song(){return song},start,names:Object.keys(F),bus:()=>({mus,sfxG})}})();
+  return{play,tick,opt,hear,get pv(){return pv},get now(){return song?song.civ:''},set(k,v){opt[k]=v;store();vol()},get ctx(){return A},get song(){return song},start,names:Object.keys(F),bus:()=>({mus,sfxG})}})();
 const sfx=SND.play;
-function pSnd(){const o=SND.opt,row=(k,n)=>`<label class="vol"><span>${n}</span><input type="range" min="0" max="100" value="${Math.round(o[k]*100)}" data-vol="${k}" aria-label="ระดับเสียง${n}"></label>`;return`<h2>เสียง</h2><div class="acts">${btn('snd',o.on?'ปิดเสียงทั้งหมด':'เปิดเสียง',0,o.on?'':'go')}</div>${row('m','เพลง')}${row('e','เอฟเฟกต์')}<p class="d">เพลงเปลี่ยนตามอารยธรรมที่เล่น และเร่งขึ้นตอนมีศึก กดปุ่ม N เพื่อปิดหรือเปิดเสียงได้ทุกเมื่อ</p>`}
+function pSnd(){const o=SND.opt,row=(k,n)=>`<label class="vol"><span>${n}</span><input type="range" min="0" max="100" value="${Math.round(o[k]*100)}" data-vol="${k}" aria-label="ระดับเสียง${n}"></label>`;return`<h2>เสียง</h2><div class="acts">${btn('snd',o.on?'ปิดเสียงทั้งหมด':'เปิดเสียง',0,o.on?'':'go')}</div>${row('m','เพลง')}${row('e','เอฟเฟกต์')}<h3>เพลงประจำเผ่า</h3><p>เพลงของคุณ: ${songLine(S.civ)}</p><div class="civs">${Object.keys(SONG).map(c=>`<button data-a="song:${c}" class="${SND.pv===c?'on':''}" aria-pressed="${SND.pv===c}"><i style="background:${NAT[c].col}"></i>${NAT[c].n}</button>`).join('')}</div>${SND.pv?`<p aria-live="polite">กำลังเล่นเพลงของ${NAT[SND.pv].n}: ${songLine(SND.pv)}</p><div class="acts">${btn('songx','กลับไปเพลงของเมือง')}</div>`:'<p class="d">แตะชื่อเพื่อฟังเพลงของเผ่านั้น</p>'}<p class="d">เมืองที่ยึดมาจะเล่นเพลงของคนที่นั่น ตอนมีศึกเพลงจะเร่งเป็นเพลงรบ กดปุ่ม N เพื่อปิดหรือเปิดเสียงได้ทุกเมื่อ</p>`}
 PA.snd=()=>SND.set('on',SND.opt.on?0:1);
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k)SND.set(k,e.target.value/100)});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.vol;if(k==='e')sfx('build')});
