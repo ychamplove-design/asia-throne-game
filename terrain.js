@@ -63,11 +63,26 @@ function findPeaks(){
   if(LFEAT[p]==='volcano'&&S.lv){let b=null,bs=-1;for(let x=0;x<N-6;x++)for(let y=0;y<N-6;y++)if(ok(x,y,6,0)){let c=0;for(let i=-3;i<9;i++)for(let j=-3;j<9;j++)c+=hi(x+i,y+j)?1:0;if(c>bs){bs=c;b=[x,y]}}if(b)take(...b,6,'volcano')}
   for(let s=0;s<2;s++)for(let y=0;y<N-2;y++)for(let x=0;x<N-2;x++)if((s||h2(x,y)%3===0)&&ok(x,y,3,2))take(x,y,3,(snow?'snow':bioNow()==='desert'?'dryp':'peak')+h2(x,y)%3);
 }
+// เมืองทอง: เขามีสายแร่สีทอง เหมืองเปลี่ยนเป็นเหมืองทอง
+const goldTown=()=>typeof S!=='undefined'&&!!S&&resOf(S.at||S.home)==='gold',ROCKY=/^(hill|peak|dryp|snow|volcano)/,GILT={};
+let MINE0=null;
+function mineLook(){MINE0=MINE0||{n:B.mine.n,d:B.mine.d};Object.assign(B.mine,goldTown()?{n:'เหมืองทอง',d:'วางใกล้เนินที่มีสายแร่ทอง ได้ทั้งเงินและเหล็ก แต่บ้านใกล้ๆ จะป่วย'}:MINE0)}
+const mineGold=(eff=1)=>eff*.35*(1+S.era*.3)*ROUND,mineIron=(eff=1)=>eff*.14*resB('mine')*(1+M('iron'))*ROUND;
+// ย้อมหินตามแนวสายแร่ เก็บจุดไว้ทำประกาย
+function gilt(n){
+  if(GILT[n])return GILT[n];const s=SPR[n],w=s.c.width,h=s.c.height,c=mkCanvas(w,h),q=c.getContext('2d'),pts=[];q.drawImage(s.c,0,0);const im=q.getImageData(0,0,w,h),d=im.data,sd=n.charCodeAt(n.length-1)*7,big=n.startsWith('hill')?1:1.9;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=d[i],gr=d[i+1],b=d[i+2];if(d[i+3]<250||r<70||gr>r+3||r-b>75||(r>222&&b>205))continue;
+    const a=x+Math.sin(y/(7*big)+sd)*5*big,v=Math.abs(((a*.55+y*.9+sd)/(17*big))%1-.5)*17*big,v2=Math.abs(((a*.8-y*.5+sd*3)/(29*big))%1-.5)*29*big,gap=Math.sin(x*.13/big+y*.09/big+sd)>-.35;
+    if(gap&&(v<1.5*big||v2<1.1*big)){const k=(r+gr+b)/480,e=v<.6*big||v2<.4*big;d[i]=Math.min(255,(e?255:226)*k+14);d[i+1]=Math.min(255,(e?208:160)*k+8);d[i+2]=Math.min(255,(e?84:44)*k);if(e&&(x*3+y*7)%23===0)pts.push([x,y])}}
+  q.putImageData(im,0,0);return GILT[n]={...s,c,pts}}
+function glint(n,x,y,now){const s=GILT[n];if(!s||!s.pts.length)return;const t=now/1500+h2(x,y)*.37,z=Math.floor(t),f=Math.sin((t-z)*Math.PI),[px,py]=scr(x,y);if(f<.25||px<-100||py<-20||px>CW+100||py>CH+120)return;
+  const p=s.pts[(z*31+h2(x,y)*7)%s.pts.length],k=s.w/s.c.width,X=Math.round(px)-s.ax+p[0]*k,Y=Math.round(py)-s.ay+p[1]*k,l=2.6*f;g.fillStyle=`rgba(255,246,196,${f})`;g.fillRect(X-l,Y-.4,l*2,.8);g.fillRect(X-.4,Y-l,.8,l*2)}
 const MCOL={0:'#8fae58',1:'#3b86a4',2:'#3f6b36',3:'#6f9f50',4:'#a39a86',5:'#e2cb93'},MBIO={steppe:{0:'#b7af68',3:'#9aa95f'},desert:{0:'#d8bf86',2:'#66803f',3:'#9aad62'},temperate:{0:'#98ab69'}},MINI={};
 function miniLand(p){
   const own=p===S.at,t=S.towns[p],T=own?S.T:t?t.T:null,key=T?null:p;if(key&&MINI[key])return MINI[key];const L=T||genLand(p),c=mkCanvas(N*4,N*2+10),g=c.getContext('2d'),bio=LANDF[p][1];
   for(let s=0;s<N*2-1;s++)for(let x=Math.max(0,s-N+1);x<=Math.min(N-1,s);x++){const y=s-x,v=+L[y*N+x],up=v===4?3+(x*7+y*5)%4:v===2?2:0,col=(MBIO[bio]&&MBIO[bio][v])||MCOL[v],X=N*2+(x-y)*2-2,Y=8+s;g.fillStyle=v===4?'#6f6858':v===2?'#2b4d28':col;g.fillRect(X,Y-up,4,2+up);g.fillStyle=col;g.fillRect(X,Y-up,4,1+(up?1:1))}
   const b=own?S.b:t?t.b:[{x:24,y:21,type:'palace'},{x:26,y:26,type:'house'}];for(const q of b)if(!['farm','herd','baray'].includes(q.type)){g.fillStyle=q.type==='palace'?'#ffd977':'#c5483f';g.fillRect(N*2+(q.x-q.y)*2-2,8+q.x+q.y,q.type==='palace'?7:3,q.type==='palace'?5:3)}
+  if(resOf(p)==='gold')for(let k=0;k<N*N;k++)if(+L[k]===4&&h2(k%N,k/N|0)%5===0){const x=k%N,y=k/N|0;g.fillStyle='#ffcf45';g.fillRect(N*2+(x-y)*2-1,8+x+y-4,3,2)}
   const u=c.toDataURL();if(key)MINI[key]=u;return u}
 const miniImg=p=>`<img class="mini" src="${miniLand(p)}" alt="ผังที่ดิน ${landTxt(p)[0]}" width="${N*4}" height="${N*2+10}">`;
 // เมืองที่สร้างก่อนมีผังใหม่ เลือกย้ายมาใช้ได้ ได้ค่าก่อสร้างคืนทั้งหมด

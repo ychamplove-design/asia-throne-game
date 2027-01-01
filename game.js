@@ -43,7 +43,7 @@ function newGame(civ='khmer',goal='free'){
   note(`ยินดีต้อนรับสู่${c.n} เริ่มจากรายการทางซ้ายได้เลย`);
 }
 // ชื่ออาคารและภาพปุ่มเปลี่ยนตามวัฒนธรรม
-function civLook(){B.temple.n={khmer:'ปราสาท',east:'วัด',sea:'เจดีย์',india:'เทวสถาน',islam:'มัสยิด',steppe:'อาราม'}[styleNow()];B.palace.n=!atHome()?'จวนเจ้าเมือง':styleNow()==='steppe'?'กระโจมข่าน':'วัง';buildTools()}
+function civLook(){B.temple.n={khmer:'ปราสาท',east:'วัด',sea:'เจดีย์',india:'เทวสถาน',islam:'มัสยิด',steppe:'อาราม'}[styleNow()];mineLook();B.palace.n=!atHome()?'จวนเจ้าเมือง':styleNow()==='steppe'?'กระโจมข่าน':'วัง';buildTools()}
 function put(type,x,y,fl){const b={id:S.id++,type,x,y,f:fl?1:0,stock:0,pop:0,wk:0,eff:0,from:[],hunger:0,hap:60,on:false,flood:0,lvl:type==='baray'?.3:0};S.b.push(b);
   for(let i=0;i<B[type].s;i++)for(let j=0;j<B[type].s;j++){const k=I(x+i,y+j);if(S.T[k]===2){S.T[k]=0;S.wood+=1}}dirty=true;return b}
 const cells=b=>{const r=[],s=B[b.type].s;for(let i=0;i<s;i++)for(let j=0;j<s;j++)r.push(I(b.x+i,b.y+j));return r};
@@ -275,6 +275,7 @@ function canPlace(type0,x,y,gift){
     if(!d.deco)r.tips.push(a.some(isRoad)?['g','ติดถนน']:['r','ยังไม่ติดถนน']);
     if(type==='farm'){r.tips.push(any(net.n2)||any(net.b2)?['g','มีน้ำ']:['r','ไม่มีน้ำ']);if(any(net.r1))r.tips.push(['r','เสี่ยงน้ำท่วม']);const p=Math.round((fert(f)-1)*100);if(p)r.tips.push(['g',`ที่ลุ่ม +${p}%`])}
     if(type==='house'){r.tips.push(any(net.n5)?['g','ใกล้น้ำสะอาด']:['r','ไกลน้ำ']);if(any(net.r1))r.tips.push(['r','เสี่ยงน้ำท่วม']);if(S.b.some(q=>q.type==='barracks'&&cdist(f,q)<4))r.tips.push(['r','ใกล้ค่ายทหารเกินไป'])}
+    if(type==='mine'){if(goldTown())r.tips.push(['g',`คนงานครบ ได้เงิน ${Math.round(mineGold())} ต่อการประชุม`]);r.tips.push(['g',`เหล็ก ${Math.round(mineIron())}`])}
     if(type==='lumber'){const n=Math.min(100,Math.round(forest(f)/14*100));r.tips.push([n>50?'g':'r',`ป่าใกล้ๆ ${n}%`])}
     if(type==='granary'||type==='market')r.tips.push(walled(f)?['g','อยู่ในแนวป้องกัน']:['r','อยู่นอกแนวป้องกัน']);
     if(type==='herd'){const n=Math.round(pasture(f)*100);r.tips.push([n>60?'g':'r',`ทุ่งหญ้า ${n}%`])}
@@ -385,7 +386,7 @@ function draw(){
   for(let k=0;k<N*N;k++)if(S.T[k]===1||S.G[k]===2){const[px,py]=scr(k%N,k/N|0);if(px<-20||py<-20||px>CW+20||py>CH+20)continue;const q=(now/1500+k*.377)%1,z=Math.floor(now/1500+k*.377),a=((k*13+z*29)%17)-8;g.fillStyle=`rgba(232,250,252,${.5*Math.sin(q*Math.PI)})`;g.fillRect(px+a-2+q*3,py+5+((k*5+z*11)%7),4+z%3,.5);if((k+z)%3===0)g.fillRect(px-a+q*3,py+8+((k+z)%4),2,.5)}
   const lead=S.walk.find(w=>w.kind==='raid'&&w.str);
   if(lead){g.fillStyle=lead.siege?'#ffd977':'#ff3b2b';const f=(frame>>3)%4;for(let i=Math.max(0,Math.floor(lead.p));i<lead.path.length;i++){if(i%4===f)continue;const k=lead.path[i],[px,py]=scr(k%N,k/N|0);g.fillRect(Math.round(px)-3,Math.round(py)+7,6,3)}}
-  const L=[];
+  const L=[],gt=goldTown();
   for(let k=0;k<N*N;k++){const x=k%N,y=k/N|0;if(net.occ[k])continue;const G=S.G[k];if(G>=3&&G!==5)L.push([x+y+1,G===3?'wall':'gate',x,y]);else if(!G&&S.T[k]===2)L.push([x+y+1,treeOf(x,y),x,y]);else if(!G&&S.T[k]===4&&!MTU[k]&&h2(x,y)%3===0)L.push([x+y+1,'hill'+(h2(x,y)/3%3|0),x,y])}
   for(const[x,y,n,nm]of MTN)L.push([x+y+n,nm,x,y]);
   for(const b of S.b)if(!['farm','baray'].includes(b.type))L.push([b.x+b.y+B[b.type].s,b.type,b.x,b.y,b]);
@@ -394,7 +395,7 @@ function draw(){
   const hungry=S.b.filter(b=>b.hunger>8).length;if(hungry){const m=S.b.find(b=>b.type==='market')||S.b.find(b=>b.type==='palace'),s=B[m.type].s;for(let i=0;i<Math.min(12,hungry*2);i++)L.push([m.x+m.y+s+.5+i*.4,'@',m.x+i*.42,m.y+s+.45,{c:CL[i%7],kind:'walk',st:1}])}
   for(let i=0;i<Math.min(14,S.homeless);i++)L.push([49+i*.3,'@',23.3+(i%2)*.4,25.6+i*.35,{c:CL[i%7],kind:'walk',st:1}]);
   L.sort((a,b)=>a[0]-b[0]);
-  for(const[,n,x,y,o]of L){if(n==='@'){const[px,py]=scr(x,y),bk=inMap(x|0,y|0)&&isRoad(I(x|0,y|0))&&S.G[I(x|0,y|0)]>=5?4:0;person(g,px+(o.ox||0),py-bk,o.kind,o.c,o.st?0:((frame>>3)+(o.c.charCodeAt(2)))&1,o.v??(o.v=(o.c.charCodeAt(3)*7+(o.sp||n.length)*97)%12|0))}else{const va=view&&o?.28:1,l=n==='house'&&o.hl||0;blit(n,x,y,o&&o.f,va);if(l){if(styleNow()!=='steppe'||S.era>=3)for(let i=1;i<=Math.min(l,2);i++)blit(n,x,y,o.f,va,i*(S.era>=5?10:7));const[a,b]=scr(x+1,y+1),z=S.era>=5?58:S.era>=3?42:32;if(l>1||styleNow()==='steppe'){PX(g,a,b-z-8,'#3a2a1c',1,9);PX(g,a+1,b-z-8,l>2?'#ffd977':'#c5483f',5,3)}}if(o&&!view)puffs(o,now)}}
+  for(const[,n,x,y,o]of L){if(n==='@'){const[px,py]=scr(x,y),bk=inMap(x|0,y|0)&&isRoad(I(x|0,y|0))&&S.G[I(x|0,y|0)]>=5?4:0;person(g,px+(o.ox||0),py-bk,o.kind,o.c,o.st?0:((frame>>3)+(o.c.charCodeAt(2)))&1,o.v??(o.v=(o.c.charCodeAt(3)*7+(o.sp||n.length)*97)%12|0))}else{const va=view&&o?.28:1,l=n==='house'&&o.hl||0;blit(n,x,y,o&&o.f,va);if(!o&&gt&&ROCKY.test(n))glint(n,x,y,now);if(l){if(styleNow()!=='steppe'||S.era>=3)for(let i=1;i<=Math.min(l,2);i++)blit(n,x,y,o.f,va,i*(S.era>=5?10:7));const[a,b]=scr(x+1,y+1),z=S.era>=5?58:S.era>=3?42:32;if(l>1||styleNow()==='steppe'){PX(g,a,b-z-8,'#3a2a1c',1,9);PX(g,a+1,b-z-8,l>2?'#ffd977':'#c5483f',5,3)}}if(o&&!view)puffs(o,now)}}
   for(const b of S.b){const q=probs.get(b.id);if(!q)continue;const n=B[b.type].s/2,[px,py]=scr(b.x+n,b.y+n);g.drawImage(ICON[q.k],Math.round(px)-8,Math.round(py)-(['farm','baray'].includes(b.type)?22:42)-((frame>>4)&1))}
   if(flash&&flash.until>Date.now()){if((frame>>3)&1){const{x,y,s:n}=flash;for(let i=0;i<n;i++){out(x+i,y,0,'#fff');out(x+n-1,y+i,1,'#fff');out(x+i,y+n-1,2,'#fff');out(x,y+i,3,'#fff')}}}
   if(sel){const s=B[sel.type].s;for(let i=0;i<s;i++){out(sel.x+i,sel.y,0,'#fff');out(sel.x+s-1,sel.y+i,1,'#fff');out(sel.x+i,sel.y+s-1,2,'#fff');out(sel.x,sel.y+i,3,'#fff')}}
@@ -554,6 +555,7 @@ function info(){
   if(b.type==='house'){if(b.ill>0&&b.pop){const c=curing(b);r.push(`<p class="tag ${c?'part':'stop'}">${c?'กำลังรักษา':'มีคนป่วย'} ${Math.min(b.illN,b.pop)} คน</p>`);P(c?'g':'r',c?'ใกล้หายแล้ว':`${ILLWHY[b.illC][0]} · เหลือเวลารักษา ${Math.ceil(b.ill)} วินาที`);if(!c)P('d','วิธีแก้: '+ILLWHY[b.illC][1])}P('g',`${HLN[b.hl||0]} ระดับ ${(b.hl||0)+1}/4`);{const nx=(b.hl||0)<3&&lvNeed(b).slice(0,(b.hl||0)+1).flat().filter(q=>!q[1]).map(q=>q[0]);if(b.keep)P('d','คุณสั่งให้คงระดับนี้ไว้');else if(nx)P(nx.length?'d':'g',nx.length?`จะยกระดับเมื่อ: ${nx.join(' ')}`:b.pop<hc(b)*.6?'จะยกระดับเมื่อมีคนอยู่มากกว่านี้':'กำลังยกระดับ')}P('',`อยู่ ${b.pop}/${hc(b)} คน ความสุข ${Math.round(b.hap)}`);if(popNow()>crowdCap()*.8)P('d',`ยุคนี้เมืองรับคนได้ราว ${crowdCap()} คน`);b.sup&&b.sup.length?P(b.hunger>8?'r':'g',b.hunger>8?'ตลาดหรือวังใกล้บ้านนี้ไม่มีข้าวเหลือ':'ได้กินข้าว'):P('r','ไกลจากตลาดและวังเกินไป');P(b.wet?'g':'r',b.wet?'ใกล้น้ำสะอาด':'ไกลน้ำ เสี่ยงโรค');if(b.smog)P('r','อยู่ในควันและฝุ่น');if(b.god)P('g','ใกล้ศาสนสถาน');if(b.doc)P('g','มีหมอดูแล');if(b.fear)P('r','กลัวทหารที่อยู่ใกล้')}
   if(b.jam>.04)P('r',`ถนนแออัด งานช้าลง ${Math.round(b.jam*100)}%`);if(b.own)P('d','ชาวเมืองสร้างเอง รื้อหรือย้ายแล้วคนจะไม่พอใจ');if(young(b.pd)&&(b.pd[1]||b.pd[2]||b.pd[3]))P('g',`รื้อใน ${dayLeft(b.pd)} วินาทีนี้ ได้คืน ${backTx(b.pd[1]>>1,b.pd[2]>>1,b.pd[3]>>1)}`);
   if(b.type==='barracks'){const g=garOf(S.at);P('',`แม่ทัพประจำการ ${g.c.n}`);P(g.v?'g':'d',`${spName(S.at)} ${Math.min(g.v,solIn(S.at))} จาก ${solIn(S.at)} หมวด${g.t?` · กำลังฝึก ${g.t}`:''}`)}
+  if(b.type==='mine'){const e=b.on&&!b.off?b.eff:0;if(goldTown())P(e?'g':'r',`<b>ขุดทองได้เงิน ${Math.round(mineGold(e))} ต่อการประชุม</b>`);P('',`ขุดเหล็กได้ ${Math.round(mineIron(e))} ต่อการประชุม`)}
   if(b.type==='lumber')P('',`ป่ารอบๆ ${Math.min(100,Math.round(forest(b)/14*100))}%`);
   if(b.type==='baray')P('',`น้ำในอ่าง ${Math.round(b.lvl*100)}%`);
   const h=`<h3>${d.n}</h3><p class="d">${d.d}</p>${r.join('')}<div class="row">${b.type==='palace'||b.type==='estate'?'':`${fixed(b)?'':`<button id="mvB">ย้าย (${mvTx(b)})</button>`}<button id="rm">รื้อ</button>`}${d.need?`<button id="off">${b.off?'เปิดงาน':'พักงาน'}</button>${b.off?'':`<button id="pri" aria-pressed="${!!b.pri}" class="${b.pri?'on':''}">${b.pri?'ได้คนก่อนอยู่':'ให้คนที่นี่ก่อน'}</button>`}`:''}${b.type==='house'?`<button id="kp" class="${b.keep?'on':''}">${b.keep?'ให้ยกระดับได้':'คงระดับนี้'}</button>`:''}${b.type==='market'&&b.wk?`<button id="bw" ${S.money<60?'disabled':''}>ซื้อไม้ 20 (จ่าย 60)</button>`:''}${b.type==='barracks'?'<button id="grb">ฝึกทหารถิ่น</button>':''}<button id="cl">ปิด</button></div>`;
