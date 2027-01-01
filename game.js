@@ -406,8 +406,8 @@ function draw(){
 }
 function out(x,y,s,c){const[px,py]=scr(x,y);edge(g,Math.round(px),Math.round(py),s,c)}
 function tint(x,y,c){const[px,py]=scr(x,y);g.globalAlpha=.45;diamond(g,Math.round(px),Math.round(py),c);g.globalAlpha=1}
-// แนวหรือกรอบที่ลากไว้ จะวางจริงเมื่อกดตกลง
-let pend=null;
+// แนวหรือกรอบที่ลากไว้ จะวางจริงเมื่อกด ✓ หรือดับเบิลคลิก
+let pend=null;const dblTx=()=>pend&&!drag&&!matchMedia('(pointer:coarse)').matches?' · ดับเบิลคลิกเพื่อยืนยัน':'';
 function lineInfo(t,C){const R={ok:[],bad:[],m:0,w:0,i:0,br:0,short:false},fr={...S.free};for(const[x,y]of C){if(!canPlace(t,x,y).ok){R.bad.push([x,y]);continue}const e=eff(t,x,y),f=fr[e]>0,m=f?0:price(e),w=f?0:B[e].w||0,i=f?0:B[e].i||0;if(R.m+m>S.money||R.w+w>S.wood||R.i+i>S.iron){R.short=true;R.bad.push([x,y]);continue}if(f)fr[e]--;R.m+=m;R.w+=w;R.i+=i;if(e==='bridge')R.br++;R.ok.push([x,y])}return R}
 function confirmPend(){const p=pend;if(!p||!tool)return;if(isZ(tool)){const n=zoneRect(tool,p.a,p.b).length;if(!n)return;paintZone(tool,p.a,p.b);sfx('road')}
   else{const C=lineInfo(tool,lineCells(p.a,p.b)).ok;if(!C.length)return;let w='';for(const[x,y]of C){const m=build(tool,x,y);if(m&&m!=='มีอยู่แล้ว')w=m}if(w)note(w,'bad');for(const k in S.pd)if(!young(S.pd[k]))delete S.pd[k]}
@@ -415,7 +415,7 @@ function confirmPend(){const p=pend;if(!p||!tool)return;if(isZ(tool)){const n=zo
 function dropPend(){pend=null;aim=null;hover=null;ui()}
 function lineCells(A=drag&&drag.line,E=hover){if(!A)return E?[[E.x,E.y]]:[];const r=[],{x:a,y:b}=A,{x:c,y:d}=E;const sx=Math.sign(c-a),sy=Math.sign(d-b);let x=a,y=b;r.push([x,y]);if(Math.abs(c-a)>=Math.abs(d-b)){while(x!==c){x+=sx;r.push([x,y])}while(y!==d){y+=sy;r.push([x,y])}}else{while(y!==d){y+=sy;r.push([x,y])}while(x!==c){x+=sx;r.push([x,y])}}return r}
 function ghost(){
-  if(isZ(tool)){const live=drag&&drag.rect,a=live||pend&&pend.a||hover,e=!live&&pend?pend.b:hover,r=zoneRect(tool,a,e);if(tool==='zx'){for(let x=Math.min(a.x,e.x);x<=Math.max(a.x,e.x);x++)for(let y=Math.min(a.y,e.y);y<=Math.max(a.y,e.y);y++)tint(x,y,'#fff4d0')}for(const k of r)tint(k%N,k/N|0,B[tool].col);if(tool==='zx'){hint(r.length?`<b>ลบย่าน</b> ${r.length} ช่อง · อาคารเดิมยังอยู่`:'ลากกรอบคลุมย่านที่ไม่ต้องการ');return}const w=CIT.w&&!CIT[tool]&&CIT.w[tool];hint(`<b>${B[tool].n}</b> ${r.length} ช่อง · ${CIT[tool]===undefined?'ลากกรอบติดถนน':'เมือง'+DEM[CIT[tool]]+(CIT[tool+'n']?' · '+CIT[tool+'n']:'')+(w?' · '+w:'')}`);return}
+  if(isZ(tool)){const live=drag&&drag.rect,a=live||pend&&pend.a||hover,e=!live&&pend?pend.b:hover,r=zoneRect(tool,a,e);if(tool==='zx'){for(let x=Math.min(a.x,e.x);x<=Math.max(a.x,e.x);x++)for(let y=Math.min(a.y,e.y);y<=Math.max(a.y,e.y);y++)tint(x,y,'#fff4d0')}for(const k of r)tint(k%N,k/N|0,B[tool].col);if(tool==='zx'){hint(r.length?`<b>ลบย่าน</b> ${r.length} ช่อง · อาคารเดิมยังอยู่${dblTx()}`:'ลากกรอบคลุมย่านที่ไม่ต้องการ');return}const w=CIT.w&&!CIT[tool]&&CIT.w[tool];hint(`<b>${B[tool].n}</b> ${r.length} ช่อง · ${CIT[tool]===undefined?'ลากกรอบติดถนน':'เมือง'+DEM[CIT[tool]]+(CIT[tool+'n']?' · '+CIT[tool+'n']:'')+(w?' · '+w:'')}${dblTx()}`);return}
   if(tool==='x'){
     const a=drag&&drag.rect||aim||hover,R=targets(a,hover);
     if(drag&&drag.rect||aim)for(let x=Math.min(a.x,hover.x);x<=Math.max(a.x,hover.x);x++)for(let y=Math.min(a.y,hover.y);y<=Math.max(a.y,hover.y);y++)tint(x,y,'#fff4d0');
@@ -423,7 +423,7 @@ function ghost(){
     for(const b of R.b){for(const k of cells(b))tint(k%N,k/N|0,'#ff4b3b');const n=B[b.type].s;for(let i=0;i<n;i++){out(b.x+i,b.y,0,'#ff4b3b');out(b.x+n-1,b.y+i,1,'#ff4b3b');out(b.x+i,b.y+n-1,2,'#ff4b3b');out(b.x,b.y+i,3,'#ff4b3b')}
       if(!['farm','baray'].includes(b.type)){const[px,py]=scr(b.x+n/2,b.y+n/2);for(let i=-5;i<=5;i++){PX(g,px+i-1,py-12+i,'#ff4b3b',3,2);PX(g,px-i-1,py-12+i,'#ff4b3b',3,2)}}}
     hint(targetText(R));return}
-  const d=B[tool];if(d.line){const live=drag&&drag.line,C=!live&&pend?lineCells(pend.a,pend.b):lineCells(),R=lineInfo(tool,C);for(const[x,y]of R.ok)tint(x,y,'#b7ff9e');for(const[x,y]of R.bad)tint(x,y,'#ff8b6b');if(live||pend)hint(`<b>${d.n}</b> ${R.ok.length} ช่อง · ${backTx(R.m,R.w,R.i)?'ใช้'+backTx(R.m,R.w,R.i):'ไม่เสียเงิน'}${R.br&&tool!=='bridge'?` · เป็นสะพาน ${R.br} ช่อง`:''}${R.bad.length?` · <span class="r">ช่องแดง ${R.bad.length} ช่อง ${R.short?'เงินหรือของไม่พอ':C.length===1?': '+canPlace(tool,...C[0]).why:'วางไม่ได้'}</span>`:''}`);return}
+  const d=B[tool];if(d.line){const live=drag&&drag.line,C=!live&&pend?lineCells(pend.a,pend.b):lineCells(),R=lineInfo(tool,C);for(const[x,y]of R.ok)tint(x,y,'#b7ff9e');for(const[x,y]of R.bad)tint(x,y,'#ff8b6b');if(live||pend)hint(`<b>${d.n}</b> ${R.ok.length} ช่อง · ${backTx(R.m,R.w,R.i)?'ใช้'+backTx(R.m,R.w,R.i):'ไม่เสียเงิน'}${R.br&&tool!=='bridge'?` · เป็นสะพาน ${R.br} ช่อง`:''}${R.bad.length?` · <span class="r">ช่องแดง ${R.bad.length} ช่อง ${R.short?'เงินหรือของไม่พอ':C.length===1?': '+canPlace(tool,...C[0]).why:'วางไม่ได้'}</span>`:''}${dblTx()}`);return}
   const x=hover.x-(d.s>>1),y=hover.y-(d.s>>1),c=tryAt(x,y);if(mv)for(const k of cells(mv))tint(k%N,k/N|0,'#8fb3c9');for(let i=0;i<d.s;i++)for(let j=0;j<d.s;j++)if(inMap(x+i,y+j))tint(x+i,y+j,c.ok?'#b7ff9e':'#ff8b6b');
   if(!['farm','baray'].includes(tool))blit(tool,x,y,flip,.75);
   hint(c.ok?`<b>${mv?'ย้าย':''}${d.n}</b> `+(mv?mvTx(mv)+' · ':'')+c.tips.map(([k,t])=>`<span class="${k}">${t}</span>`).join(' · '):`<span class="r">${c.why}</span>`)}
@@ -563,10 +563,10 @@ function select(b){sel=b;if(S)info()}
 // บนจอสัมผัส: แตะเพื่อเล็งก่อน แล้วกดยืนยันหรือแตะซ้ำที่เดิม
 let aim=null;
 function actUI(){if(mv&&!S.b.includes(mv))return setTool(null);const a=$('act');a.hidden=!tool;if(!tool)return;const nm=tool==='x'?'กำลังรื้อ':tool==='zx'?'กำลังลบย่าน':mv?`กำลังย้าย: ${B[tool].n}`:`กำลังวาง: ${B[tool].n}`;if($('actName').textContent!==nm)$('actName').textContent=nm;
-  $('actFlip').hidden=tool==='x'||isZ(tool)||!!B[tool].line||['farm','baray'].includes(tool);const ok=$('actOk'),tx=pend?tool==='zx'?'ตกลง ลบเลย':'ตกลง วางเลย':tool==='x'?'รื้อเลย':mv?'ย้ายมานี่':'วางตรงนี้';ok.hidden=!aim&&!pend;$('actNo').hidden=ok.hidden;$('actEnd').hidden=!ok.hidden;if(pend)ok.disabled=!(isZ(tool)?zoneRect(tool,pend.a,pend.b):lineInfo(tool,lineCells(pend.a,pend.b)).ok).length;if(ok.textContent!==tx)ok.textContent=tx;
+  $('actFlip').hidden=tool==='x'||isZ(tool)||!!B[tool].line||['farm','baray'].includes(tool);const ok=$('actOk'),tx=pend?tool==='zx'?'ลบเลย':'วางเลย':tool==='x'?'รื้อเลย':mv?'ย้ายมานี่':'วางตรงนี้';ok.hidden=!aim&&!pend;$('actNo').hidden=ok.hidden;$('actEnd').hidden=!ok.hidden;if(pend)ok.disabled=!(isZ(tool)?zoneRect(tool,pend.a,pend.b):lineInfo(tool,lineCells(pend.a,pend.b)).ok).length;if(ok.title!==tx){ok.title=tx;ok.setAttribute('aria-label',tx)}
   if(aim){if(tool==='x'){const R=targets(aim,hover);ok.disabled=!R.b.length&&!R.g.length}else{const s=B[tool].s>>1;ok.disabled=!tryAt(aim.x-s,aim.y-s).ok}}
   if(!hover&&mv)hint(`<b>ย้าย${B[tool].n}</b> ${mvTx(mv)} · เลือกที่ใหม่บนแผนที่`);
-  else if(!hover&&!pend&&matchMedia('(pointer:coarse)').matches)hint(tool==='x'?'แตะหรือลากกรอบคลุมสิ่งที่จะรื้อ ใช้สองนิ้วเลื่อนแผนที่':tool==='zx'?'ลากนิ้วเป็นกรอบคลุมย่านที่จะลบ แล้วกดตกลง':isZ(tool)?'ลากนิ้วเป็นกรอบเพื่อกำหนดย่าน แล้วกดตกลง':B[tool].line?'ลากนิ้วเป็นแนว แล้วกดตกลง ใช้สองนิ้วเลื่อนแผนที่':'แตะแผนที่เพื่อเลือกที่วาง ใช้สองนิ้วเลื่อนแผนที่')}
+  else if(!hover&&!pend&&matchMedia('(pointer:coarse)').matches)hint(tool==='x'?'แตะหรือลากกรอบคลุมสิ่งที่จะรื้อ ใช้สองนิ้วเลื่อนแผนที่':tool==='zx'?'ลากนิ้วเป็นกรอบคลุมย่านที่จะลบ แล้วกด ✓ หรือแตะสองครั้ง':isZ(tool)?'ลากนิ้วเป็นกรอบเพื่อกำหนดย่าน แล้วกด ✓ หรือแตะสองครั้ง':B[tool].line?'ลากนิ้วเป็นแนว แล้วกด ✓ หรือแตะสองครั้ง ใช้สองนิ้วเลื่อนแผนที่':'แตะแผนที่เพื่อเลือกที่วาง ใช้สองนิ้วเลื่อนแผนที่')}
 function confirmAim(){if(!aim||!tool||!hover)return;if(tool==='x')demolish(targets(aim,hover));else{const s=B[tool].s>>1,m=doAt(aim.x-s,aim.y-s);if(m){note(m,'bad');return}}aim=null;hover=null;save();ui()}
 $('actOk').onclick=()=>pend?confirmPend():confirmAim();$('actNo').onclick=dropPend;$('actFlip').onclick=()=>{flip=!flip};$('actEnd').onclick=()=>setTool(null);
 $('alertTab').onclick=()=>{$('right').classList.toggle('open');$('goals').classList.remove('open');alertsUI()};
@@ -590,16 +590,18 @@ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.
 cv.onpointermove=e=>{const h=pick(e);if(ptr.has(e.pointerId))ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptr.size===2){const d=span(),k=d/(pinch||d);if(k>1.22||k<.82){const[a,b]=[...ptr.values()];zoom(k>1?1:-1,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d;if(drag){const p=ptr.get(drag.id);if(p){drag.x=p.x;drag.y=p.y;drag.cx=cam.x;drag.cy=cam.y;drag.mv=9}}}}
   else if(h&&!(e.pointerType==='touch'&&drag&&drag.pan))hover=h;if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.mv=Math.max(drag.mv,Math.hypot(dx,dy));if(drag.pan&&drag.mv>4){cam.x=drag.cx-dx/Z;cam.y=drag.cy-dy/Z}};
+// แตะหรือคลิกสองครั้งเร็วๆ ที่เดิม
+let tapL=null;const dblTap=(e,d)=>{if(d.mv>=8){tapL=null;return false}const t=performance.now(),o=tapL,y=!!o&&o.tool===tool&&t-o.t<400&&Math.hypot(e.clientX-o.x,e.clientY-o.y)<24;tapL=y?null:{t,x:e.clientX,y:e.clientY,tool};return y};
 const up=e=>{ptr.delete(e.pointerId);const d=drag;if(!d||d.id!==e.pointerId)return;const h=pick(e);
   if(e.type==='pointercancel'){drag=null;return}
   if(d.pan){drag=null;if(d.mv<=4&&h){if(e.button===2)pend?dropPend():setTool(null);else if(!tool){const k=net.occ[I(h.x,h.y)];select(k?byId(k):null)}}return}
-  if(!h){drag=null;return}
-  if(isZ(tool)||tool!=='x'&&B[tool].line){const a=d.rect||d.line||h,t=e.pointerType==='touch',one=q=>q.a.x===q.b.x&&q.a.y===q.b.y,n={a,b:h};drag=null;if(t)hover=null;if(!(t&&pend&&one(n)&&!one(pend)))pend=n;return ui()} // มือไปโดนจุดเดียว ไม่ทับแนวที่ลากไว้
+  if(!h){drag=null;return}const dbl=dblTap(e,d);
+  if(isZ(tool)||tool!=='x'&&B[tool].line){const a=d.rect||d.line||h,t=e.pointerType==='touch',one=q=>q.a.x===q.b.x&&q.a.y===q.b.y,n={a,b:h};drag=null;if(t)hover=null;if(dbl&&pend){confirmPend();return ui()}if(!(pend&&one(n)&&!one(pend)))pend=n;return ui()} // มือไปโดนจุดเดียว ไม่ทับแนวที่ลากไว้
   if(e.pointerType==='touch'){drag=null;hover=h;
     if(tool==='x')aim=d.rect||h;else{const n=B[tool].s,s=n>>1,same=aim&&d.mv<8&&h.x>=aim.x-s&&h.x<aim.x-s+n&&h.y>=aim.y-s&&h.y<aim.y-s+n;if(same){hover=aim;confirmAim()}else aim=h}
     return ui()}
   if(tool==='x'){if(d.rect)demolish(targets(d.rect,h))}
-  else{const s=B[tool].s>>1,m=doAt(h.x-s,h.y-s);if(m)note(m,'bad')}
+  else{const s=B[tool].s>>1,m=doAt(h.x-s,h.y-s);if(m&&!dbl)note(m,'bad')}
   drag=null;save()};
 cv.onpointerup=up;cv.onpointercancel=up;cv.oncontextmenu=e=>e.preventDefault();
 function zoom(d,mx=innerWidth/2,my=innerHeight/2){const o=Z,L=[1,1.5,2,3,4,5];let i=L.findIndex(v=>v>=o-.01);if(i<0)i=5;Z=L[Math.max(0,Math.min(5,i+Math.sign(d)))];if(o===Z)return;cam.x+=mx/o-mx/Z;cam.y+=my/o-my/Z;resize()}
