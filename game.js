@@ -33,7 +33,7 @@ let S,dirty=true,tool=null,flip=false,sel=null,hover=null,drag=null,cam={x:0,y:0
 
 function newGame(civ='khmer',goal='free',hard=0){
   const c=NAT[civ];
-  S={v:2,civ,goal,hard,rd:{},home:HOME[civ],id:1,money:520,wood:170,iron:30,goods:0,clock:0,round:0,era:0,total:0,speed:1,mood:0,hap:60,taxL:1,stab:70,infl:0,debt:0,euro:0,exp:0,inc:0,
+  S={v:2,civ,goal,hard,rd:{},cul:{},home:HOME[civ],id:1,money:520,wood:170,iron:30,goods:0,clock:0,round:0,era:0,total:0,speed:1,mood:0,hap:60,taxL:1,stab:70,infl:0,debt:0,euro:0,exp:0,inc:0,
     ration:1,missing:0,corrupt:Math.random()<.4,leak:.06,nextDry:false,free:{},flags:{},done:{},plan:{},pow:[20,20,20,20,20],reg:c.reg,regAt:0,trans:null,council:null,over:false,log:[],
     ruler:null,heirs:[],heirSel:-1,past:[],gens:0,falls:0,vassal:null,mem:[],queue:[],evq:[],evt:null,evd:{},used:{},rise:{},tech:{},rp:0,res:null,bombD:0,nukes:0,cnt:{},mods:{},ppl:[],gl:{},env:2,min:{}};
   fixS();for(const k in MIN)S.min[k]=newMin(k);S.leak=S.corrupt?.2:.06;
@@ -177,7 +177,7 @@ function step(dt){
   if(!S.over){events();opsTick(dt)}sciTick(dt);
   if(S.clock>=ROUND){if(!S.over)openCouncil();else S.clock=0}
 }
-function send(a,b,kind,goods,job){const p=path(a,b);if(!p)return false;S.walk.push({path:p,p:0,sp:1.5,kind,goods,to:b.id,job,own:a.own&&a.type==='farm'?1:0,c:'#b98d52'});return true}
+function send(a,b,kind,goods,job){const p=path(a,b);if(!p)return false;S.walk.push(pickRide({path:p,p:0,sp:1.5,kind,goods,to:b.id,job,own:a.own&&a.type==='farm'?1:0,c:'#b98d52'}));return true}
 function arrive(w){const b=byId(w.to);if(w.kind==='raid')return raidHit(w);if(!w.goods||!b)return;
   if(w.job==='in'){const lost=w.goods*Math.max(0,S.leak*[1.8,1,.6][bd(2)]);if(w.own)w.goods*=.85;S.missing+=lost;b.stock=Math.min(capOf(b),b.stock+w.goods-lost)}else b.stock=Math.min(capOf(b),b.stock+w.goods)}
 const CL=['#d96f58','#5f9fb0','#e0b050','#8b6ca0','#e8e0c8','#6f9f5f','#d8829c'];
@@ -185,7 +185,7 @@ const ROLE={farm:'ชาวนา',herd:'ชาวนา',market:'แม่ค�
 function commuter(){if(S.walk.length>150)return;const ws=S.b.filter(b=>b.from&&b.from.length);if(!ws.length)return;
   for(let i=0;i<1+popNow()/45;i++){const w=ws[Math.random()*ws.length|0],h=byId(w.from[Math.random()*w.from.length|0]);if(!h)continue;const p=path(h,w);if(!p||p.length<2)continue;if(Math.random()<.5)p.reverse();
     const rl=ROLE[w.type],nm=rl&&!S.walk.some(q=>q.nm===rl)?rl:undefined;
-    S.walk.push({path:p,p:0,sp:nm?.8:1+Math.random()*.6,kind:w.type==='barracks'?'soldier':'walk',c:w.type==='barracks'?'#b6403c':nm?'#f0c35a':CL[Math.random()*CL.length|0],nm})}}
+    S.walk.push(pickRide({path:p,p:0,sp:nm?.8:1+Math.random()*.6,kind:w.type==='barracks'?'soldier':'walk',c:w.type==='barracks'?'#b6403c':nm?'#f0c35a':CL[Math.random()*CL.length|0],nm}))}}
 function slow(dt){
   assign();S.trT=(S.trT||0)+dt;if(S.trT>6){S.trT=0;traffic()}zoneTick(dt);S.mood=Math.max(-40,Math.min(40,S.mood*Math.pow(.994,dt)));S.inc=income();if(!S.over)brokeTick(dt);let sum=0,n=0;
   const hs=S.b.filter(b=>b.type==='house'),sick=Math.max(.15,1-Math.min(.85,M('health')))*[1.6,1,.7][bd(1)],war=Object.values(S.nat).some(o=>o.war&&!o.dead);
@@ -197,7 +197,7 @@ function slow(dt){
     if(h.hap<24&&Math.random()<dt/8&&h.pop){h.pop--;once('leave','ชาวเมืองเริ่มเก็บของย้ายออก','bad')}
     lvTick(h,dt);
     if(h.ill>0)illTick(h,dt);else if(!h.doc&&h.pop>5&&Math.random()<dt*sick*((wet?.0004:.004)+(h.smog?.004:0)))fallIll(h)}
-  {let a=sum,k=n;for(const t of parked()){const q=popT(t);a+=t.sm.hap*q;k+=q}S.hap=k?a/k:0}townTick(dt);garTick(dt);auTick(dt);
+  {let a=sum,k=n;for(const t of parked()){const q=popT(t);a+=t.sm.hap*q;k+=q}S.hap=k?a/k:0}townTick(dt);folkTick();garTick(dt);auTick(dt);
   const room=hs.filter(h=>h.on&&h.pop<hc(h)),k0=1+Math.floor(n/300),crowd=Math.max(0,1-n/crowdCap());
   if(room.length){const h=room[Math.random()*room.length|0];if(S.homeless>0){const k=Math.min(3*k0,S.homeless,hc(h)-h.pop);h.pop+=k;S.homeless-=k}
     else if(S.hap>45&&realFood()>popNow()*.5&&Math.random()<dt*(S.hap/170)*(1+M('growth'))*Math.min(1,crowd*2))h.pop=Math.min(hc(h),h.pop+k0)}
@@ -349,7 +349,7 @@ const LANDC={tropic:{0:['#86a856','#8cae5b','#80a251'],3:['#6f9f58','#75a55d','#
  steppe:{0:['#b3ad66','#b9b36c','#aca65f'],3:['#96a75e','#9cad63','#8fa058'],2:['#8a9250','#848c4b','#909856'],4:['#a29a7c','#a8a082','#9a9275'],5:['#dcc793','#e2ce9b','#d6c08a'],1:RIV},
  desert:{0:['#d6bd84','#dbc28a','#d0b67c'],3:['#9aab62','#a0b168','#93a45b'],2:['#b3a866','#ada260','#b9ae6c'],4:['#b59a72','#bba078','#ad926b'],5:['#dcc793','#e2ce9b','#d6c08a'],1:RIV}};
 function drawGround(){
-  findPeaks();  const stage=Math.min(3,(S.clock%RAIN)/RAIN*4|0),bio=bioNow(),base=CART.ground(S.T,bio,S.at);gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,ground.width,ground.height);gg.drawImage(base,0,0);gg.setTransform(2,0,0,2,0,0);gg.imageSmoothingEnabled=false;
+  dress();findPeaks();  const stage=Math.min(3,(S.clock%RAIN)/RAIN*4|0),bio=bioNow(),base=CART.ground(S.T,bio,S.at);gg.setTransform(1,0,0,1,0,0);gg.clearRect(0,0,ground.width,ground.height);gg.drawImage(base,0,0);gg.setTransform(2,0,0,2,0,0);gg.imageSmoothingEnabled=false;
   const water=(x,y)=>!inMap(x,y)||S.T[I(x,y)]===1||wetG(I(x,y)),put=(c,px,py)=>gg.drawImage(c,px-16,py-6,32,23),
     mask=(x,y,same)=>{let m=0;for(let s=0;s<4;s++){const[a,b]=D4[s];if(!same(x+a,y+b))m|=1<<s}return m};
   const isR=(x,y)=>inMap(x,y)&&isRoad(I(x,y)),L=[];
@@ -359,7 +359,7 @@ function drawGround(){
       else if(bd.type==='baray')put(CART.pond(m,bd.lvl>.6?2:bd.lvl>.2?1:0,r),px,py);
       else if(t!==4)put(CART.yard(m,bio,r),px,py)}
     if(S.Z[k]&&!bd&&!G)for(let s=0;s<4;s++){const[a,b]=D4[s];if(!inMap(x+a,y+b)||S.Z[I(x+a,y+b)]!==S.Z[k])edge(gg,px,py,s,ZC[S.Z[k]]);if(!s)PX(gg,px-1,py+7,ZC[S.Z[k]],2,1)}
-    if(G===1||G===4)put(CART.road(mask(x,y,isR),S.P[k]?1:0,r),px,py);
+    if(G===1||G===4)put(roadEra(CART.road(mask(x,y,isR),S.P[k]?1:0,r),S.P[k]),px,py);
     if(wetG(k))put(CART.canal(mask(x,y,(a,b)=>water(a,b)||inMap(a,b)&&net.occ[I(a,b)]&&byId(net.occ[I(a,b)]).type==='baray'),(net.river[k]&&!S.dryNow)||net.bar[k]?1:0,r),px,py);
     if(G===5||G===6){const xw=[1,-1].filter(a=>isR(x+a,y)).length,yw=[1,-1].filter(b=>isR(x,y+b)).length,q=SPR['bridge'+(xw>=yw?1:0)];gg.drawImage(q.c,px-q.ax,py-q.ay,q.w,q.h)}
   }}
@@ -393,13 +393,13 @@ function draw(){
   // คนหิวมายืนรอหน้าตลาดหรือวัง: ภาพเมืองบอกความจริงแม้รายงานจะบอกอย่างอื่น
   const hungry=S.b.filter(b=>b.hunger>8).length;if(hungry){const m=S.b.find(b=>b.type==='market')||S.b.find(b=>b.type==='palace'),s=B[m.type].s;for(let i=0;i<Math.min(12,hungry*2);i++)L.push([m.x+m.y+s+.5+i*.4,'@',m.x+i*.42,m.y+s+.45,{c:CL[i%7],kind:'walk',st:1}])}
   for(let i=0;i<Math.min(14,S.homeless);i++)L.push([49+i*.3,'@',23.3+(i%2)*.4,25.6+i*.35,{c:CL[i%7],kind:'walk',st:1}]);
-  L.sort((a,b)=>a[0]-b[0]);
-  for(const[,n,x,y,o]of L){if(n==='@'){const[px,py]=scr(x,y),bk=inMap(x|0,y|0)&&isRoad(I(x|0,y|0))&&S.G[I(x|0,y|0)]>=5?4:0;person(g,px+(o.ox||0),py-bk,o.kind,o.c,o.st?0:((frame>>3)+(o.c.charCodeAt(2)))&1,o.v??(o.v=(o.c.charCodeAt(3)*7+(o.sp||n.length)*97)%12|0))}else{const va=view&&o?.28:1,l=n==='house'&&o.hl||0;blit(n,x,y,o&&o.f,va);if(!o&&gt&&ROCKY.test(n))glint(n,x,y,now);if(l){if(styleNow()!=='steppe'||S.era>=3)for(let i=1;i<=Math.min(l,2);i++)blit(n,x,y,o.f,va,i*(S.era>=5?10:7));const[a,b]=scr(x+1,y+1),z=S.era>=5?58:S.era>=3?42:32;if(l>1||styleNow()==='steppe'){PX(g,a,b-z-8,'#3a2a1c',1,9);PX(g,a+1,b-z-8,l>2?'#ffd977':'#c5483f',5,3)}}if(o&&!view)puffs(o,now)}}
+  if(!view)festL(L,now);L.sort((a,b)=>a[0]-b[0]);
+  for(const[,n,x,y,o]of L){if(n==='#'){o(...scr(x,y));continue}if(n==='@'){const[px,py]=scr(x,y),bk=inMap(x|0,y|0)&&isRoad(I(x|0,y|0))&&S.G[I(x|0,y|0)]>=5?4:0;o.v??=(o.c.charCodeAt(3)*7+(o.sp||n.length)*97)%12|0;mover(g,px+(o.ox||0),py-bk,o,o.st?0:((frame>>3)+(o.c.charCodeAt(2)))&1)}else{const va=view&&o?.28:1,l=n==='house'&&o.hl||0;blit(n,x,y,o&&o.f,va);if(!o&&gt&&ROCKY.test(n))glint(n,x,y,now);if(l){if(lookOf(S.at||S.home)!=='ger'||S.era>=3)for(let i=1;i<=Math.min(l,2);i++)blit(n,x,y,o.f,va,i*(S.era>=5?10:7));const[a,b]=scr(x+1,y+1),z=S.era>=5?58:S.era>=3?42:32;if(l>1||lookOf(S.at||S.home)==='ger'){PX(g,a,b-z-8,'#3a2a1c',1,9);PX(g,a+1,b-z-8,l>2?'#ffd977':'#c5483f',5,3)}}if(o&&!view)puffs(o,now)}}
   for(const b of S.b){const q=probs.get(b.id);if(!q)continue;const n=B[b.type].s/2,[px,py]=scr(b.x+n,b.y+n);g.drawImage(ICON[q.k],Math.round(px)-8,Math.round(py)-(['farm','baray'].includes(b.type)?22:42)-((frame>>4)&1))}
   if(flash&&flash.until>Date.now()){if((frame>>3)&1){const{x,y,s:n}=flash;for(let i=0;i<n;i++){out(x+i,y,0,'#fff');out(x+n-1,y+i,1,'#fff');out(x+i,y+n-1,2,'#fff');out(x,y+i,3,'#fff')}}}
   if(sel){const s=B[sel.type].s;for(let i=0;i<s;i++){out(sel.x+i,sel.y,0,'#fff');out(sel.x+s-1,sel.y+i,1,'#fff');out(sel.x+i,sel.y+s-1,2,'#fff');out(sel.x,sel.y+i,3,'#fff')}}
   if(tool&&(hover||pend))ghost();
-  if(!view)sky(now);
+  if(!view){festOver(now);sky(now)}
   if(S.clock<RAIN&&!S.dryNow){g.fillStyle='#20344a1c';g.fillRect(0,0,CW,CH);g.fillStyle='#d4ecf466';for(let i=0;i<CW*CH/3600;i++){const x=(i*97+frame*2)%CW,y=(i*53+frame*7)%CH;g.fillRect(x,y,.5,6)}g.fillStyle='#e8f6fa88';for(let i=0;i<CW*CH/9000;i++){const z=frame/9+i*.37|0;g.fillRect((i*131+z*57)%CW,(i*71+z*43)%CH,2,.5)}}
   if(S.dryNow){g.fillStyle='#e8a03c18';g.fillRect(0,0,CW,CH)}
   names();nearLabels();
@@ -528,7 +528,7 @@ const GOALSET=[
  [['มีเทคโนโลยี 48 อย่าง',()=>Object.keys(S.tech).length>=48],['ความสุข 70',()=>S.hap>=70],['ความไว้ใจเฉลี่ย 50',()=>avgTrust()>=50]]];
 const set=(id,v,low)=>{const e=$(id);if(e.textContent!==v)e.textContent=v;e.classList.toggle('low',!!low)};
 function ui(){
-  townUI();auUI();const pop=popNow(),food=realFood();
+  townUI();auUI();festUI();const pop=popNow(),food=realFood();
   set('sMoney',''+Math.floor(S.money),S.money<30);set('sInc',` ${S.inc<0?'−':'+'}${Math.abs(Math.round(S.inc*ROUND))}/รอบ`,S.inc<0);set('sWood',''+Math.floor(S.wood),S.wood<10);set('sFood',''+Math.round(food+S.missing),food+S.missing<pop*.6);
   set('sIron',''+Math.floor(S.iron));set('sGoods',''+Math.floor(S.goods));set('sStab',''+Math.round(S.stab),S.stab<35);set('sPop',`${pop} / ${S.b.reduce((a,b)=>a+(b.type==='house'?hc(b):0),0)}`,S.homeless>0);set('sIdle',''+(S.idle||0));set('sHap',''+Math.round(S.hap),S.hap<45);set('sArmy',`${soldiers()} (${Math.round(myPow())})`);
   set('cYear',`ปี ${Math.floor(year())}`);set('cEra',`ยุคที่ ${S.era+1} ${ERAS[S.era].n}`);set('cSeason',S.dryNow?'ภัยแล้ง':S.clock<RAIN?'ฤดูฝน':'ฤดูแล้ง');
@@ -580,7 +580,7 @@ let cat=0;
 function buildTools(){const T0=$('tools');T0.innerHTML='';TOOLS.concat('x').forEach(t=>{const b=document.createElement('button');b.dataset.t=t;if(t!=='x'){b.title=B[t].d;const s=SP(t,styleNow(),S.era).c,c=mkCanvas(s.width,s.height);c.getContext('2d').drawImage(s,0,0);b.append(c)}
   const n=document.createElement('span');n.textContent=t==='x'?'รื้อ':B[t].n;b.append(n,document.createElement('small'));if(t==='x')b.lastChild.textContent='ปุ่ม X';b.onclick=()=>{const k=t!=='x'&&lock(t);if(k)return note(`${B[t].n}: ${k}`,'bad');setTool(t)};T0.append(b)})}
 CATS.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{const T=document.body.classList;T.toggle('tray',!(T.contains('tray')&&cat===i));cat=i;$('tools').scrollLeft=0;if(tool&&tool!=='x')setTool(null);ui()};$('cats').append(b)});
-document.querySelectorAll('#menu [data-p]').forEach(b=>b.onclick=()=>{setTool(null);openPanel(b.dataset.p)});$('mNew').onclick=()=>intro();
+document.querySelectorAll('#menu [data-p]').forEach(b=>b.onclick=()=>{setTool(null);openPanel(b.dataset.p)});$('fest').onclick=()=>{setTool(null);openPanel('folk')};$('mNew').onclick=()=>intro();
 document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.speed});
 $('callNow').onclick=()=>openCouncil();$('undo').onclick=undo;
 
@@ -638,7 +638,7 @@ function intro(){
   const c=NAT[pickC],t=el.scrollTop;el.innerHTML=`<div class="sheet wide"><canvas id="pic"></canvas><div class="in"><h2>บัลลังก์แห่งเอเชีย</h2>
   <p>ปี 1206 มองโกลเพิ่งรวมเผ่า คุณจะสร้างเมืองหลวงและนำผู้คนของคุณไปจนถึงปี 2000 เลือกเองว่าจะวางอะไรไว้ตรงไหน จะไว้ใจใคร และจะเป็นผู้นำแบบไหน</p>
   <h3>คุณจะเป็นใคร</h3><div class="civs">${Object.keys(HOME).map(k=>`<button data-c="${k}" class="${k===pickC?'on':''}"><i style="background:${NAT[k].col}"></i>${NAT[k].n}</button>`).join('')}</div>
-  <div class="civ"><b>${c.n}</b> นำโดย${c.ti} ${c.ruler} · ${REG[c.reg].n} · กำลังเริ่มต้น ${c.base}<br>${c.d}<br><span class="g">${modText(c.eff)}</span><br>♪ เพลงประจำเผ่า ${songLine(pickC)}</div>
+  <div class="civ"><b>${c.n}</b> นำโดย${c.ti} ${c.ruler} · ${REG[c.reg].n} · กำลังเริ่มต้น ${c.base}<br>${c.d}<br><span class="g">${modText(c.eff)}</span><br>♪ เพลงประจำเผ่า ${songLine(pickC)}<br>${folkLine(HOME[pickC])}</div>
   <h3>เป้าหมายของคุณ</h3><div class="civs">${Object.entries(GN).map(([k,v])=>`<button data-g="${k}" class="${k===pickG?'on':''}">${v[0]}</button>`).join('')}</div><p class="d">${GN[pickG][1]}</p>
   <h3>ระดับความยาก</h3><div class="civs">${HARD.map((h,i)=>`<button data-h="${i}" class="${i===pickH?'on':''}">${h.n}</button>`).join('')}</div><p class="d">${HARD[pickH].d}<br>${hardTx(pickH)}</p>
   <p class="d">ลากเพื่อเลื่อนแผนที่ หมุนล้อเพื่อซูม ปุ่ม R หมุนอาคาร เว้นวรรคหยุดเวลา และวางผังตอนหยุดได้ สิ่งที่ตัดสินไปแล้วย้อนไม่ได้</p>

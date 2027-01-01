@@ -111,7 +111,7 @@ function openPanel(p){panel=p;$('panel').hidden=false;renderPanel()}
 function closePanel(){panel=null;MT.run=MT.back=false;MT.sel=MT.tab=null;$('panel').hidden=true;$('panel').innerHTML=''}
 const btn=(a,t,dis,cls='')=>`<button data-a="${a}" class="${cls}" ${dis?'disabled':''}>${t}</button>`;
 function renderPanel(){
-  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog,garr:pGar,near:pNear,save:pSave}[panel];
+  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog,garr:pGar,near:pNear,save:pSave,folk:pFolk}[panel];
   el.innerHTML=`<div class="sheet ${panel==='near'?'small':'wide'}${panel==='map'?' mapw':''}"><div class="in"><button class="x" data-a="close">ปิด</button>${F()}</div></div>`;el.scrollTop=sc;
   if(panel==='map')atlasOn();
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const[a,x,y]=b.dataset.a.split(':');PA[a](x,y);if(panel)renderPanel()});

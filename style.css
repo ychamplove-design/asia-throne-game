@@ -201,3 +201,9 @@ button{touch-action:manipulation}button,#top,#clock,#goals,#alerts{-webkit-user-
 #near button[hidden]{display:none}#near i{width:10px;height:10px;border-radius:2px}#near small{grid-column:1/-1;font-size:12px;color:var(--dim)}#near .mine{border-color:var(--ok)}#near .mine small{color:var(--ok)}#near .war{border-color:var(--bad)}
 #menu .sv{background:var(--gold);border-color:var(--gold);color:#2c2208;font-weight:700}
 .codeb{border:1px solid var(--gold);border-radius:8px;padding:4px 14px 12px;margin:10px 0}.codeb textarea{width:100%;margin-top:8px}.big{font-size:17px;min-height:46px}.nearc h3:first-child{margin-top:0;font-size:20px}
+
+/* ชนเผ่าและประเพณี */
+#fest{position:fixed;left:50%;transform:translateX(-50%);top:150px;background:var(--panel);border:1px solid var(--gold);color:var(--gold);padding:5px 14px;font-size:15px;min-height:36px;z-index:1}#fest[hidden]{display:none}
+.folks{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}.folks>div{border:1px solid var(--line);border-radius:8px;padding:8px 14px 12px}.folks .cur{border-color:var(--gold)}.folks p{margin:5px 0}.folks .fbar{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px}.folks .fbar i{flex:1;height:7px;background:#0d1815;border-radius:4px;overflow:hidden}.folks .fbar i b{display:block;height:100%}
+@media(max-width:760px){#fest{top:calc(var(--top,122px) + var(--clk,90px) + 78px);left:6px;transform:none}}
+@media(max-height:480px){#fest{top:calc(var(--top,46px) + 6px);left:50%;transform:translateX(-50%)}}

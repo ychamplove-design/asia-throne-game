@@ -12,7 +12,7 @@ sprite('pave',2,6,({P})=>{P(.6,0,0,.8,2,2,'stone');P(0,.6,0,2,.8,2,'stone')});
 const isZ=t=>!!(t&&t!=='x'&&B[t].zone),ZC=['','#7fd07a','#6fb6ea','#f0cf5a'];
 function fixS(){ // เติมค่าของระบบใหม่ให้เซฟเก่า
   const e=()=>Array(N*N).fill(0);if(!Array.isArray(S.Z)||S.Z.length!==N*N)S.Z=e();if(!Array.isArray(S.P)||S.P.length!==N*N)S.P=e();
-  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();fixRoads();S.hard=hardN();fixAu();fixStory();fixGar();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
+  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();fixRoads();fixFolk();S.hard=hardN();fixAu();fixStory();fixGar();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
 function zoneRect(t,a,b){const z=B[t].zone,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),r=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=I(x,y);if(z===9?S.Z[k]:S.T[k]!==1&&S.T[k]!==4)r.push(k)}return r}
 function paintZone(t,a,b){const z=B[t].zone;for(const k of zoneRect(t,a,b))S.Z[k]=z===9?0:z;drawGround()}
 // ความต้องการของเมือง 0 พอแล้ว 1 มีบ้าง 2 สูง และสิ่งที่ชาวเมืองจะสร้าง
@@ -154,7 +154,7 @@ function siegeStep(o){const c=comOf(o),p=PROV[o.to][0];o.foe*=c&&c.tr==='siege'?
 
 // ---------- หลังยึดได้ ----------
 const OCC={loot:['ถูกปล้น',2,.5],kind:['ปกครองอย่างอ่อนโยน',.45,.9],vassal:['ประเทศราช',.25,.6],levy:['ถูกกวาดต้อน',1.6,.7]};
-const occRisk=p=>{const b=S.pb[p]||{};return(b.occ?OCC[b.occ][1]:1)*(b.gov?.4:1)},occInc=p=>S.pb[p]&&S.pb[p].occ?OCC[S.pb[p].occ][2]:1;
+const occRisk=p=>{const b=S.pb[p]||{};return(b.occ?OCC[b.occ][1]:1)*(b.gov?.4:1)*folkRisk(p)},occInc=p=>(S.pb[p]&&S.pb[p].occ?OCC[S.pb[p].occ][2]:1)*folkTax(p);
 function askOcc(p){S.evq.push({k:'dyn',act:'occ',p,t:`ประตูเมือง${PROV[p][0]}`,s:`ทหารของคุณยืนอยู่ในตลาดของ${PROV[p][0]} ผู้คนปิดหน้าต่างเงียบ เด็กคนหนึ่งถามแม่ว่าคนพวกนี้มาทำอะไร ทุกคนรอคำสั่งของคุณ`,
   o:[['ปล่อยให้ทหารเก็บของที่อยากได้ (คนที่นี่จะจำไว้)',{m:240,exp:.015,h:-2,tr:-6}],['แจกข้าว ใช้กฎเดียวกับเมืองหลวง',{m:-120,tr:3}],['คืนบัลลังก์ให้เจ้าเดิม ขอแค่ส่งบรรณาการ',{tr:5}],['ย้ายช่างฝีมือและครอบครัวไปเมืองหลวง',{p:14,h:-3,tr:-4}]],pic:'mongolenvoy'})}
 ACT.occ=(i,q)=>{if(S.own[q.p]!==S.civ)return;S.pb[q.p]={...S.pb[q.p],occ:['loot','kind','vassal','levy'][i]};S.fame=Math.max(-4,Math.min(4,S.fame+[-1.5,1,1,-1][i]));if(i===0)allCom().forEach(c=>{c.loy=Math.min(100,c.loy+8)})};

@@ -124,14 +124,15 @@ const CART=(()=>{
 
   // ---- คน
   const PC={};
-  function man(kind,col,step,v){const key=kind+col+step+v;if(PC[key])return PC[key];const c=cv0(28,44),g=c.getContext('2d'),R=(x,y,w,h,q)=>{g.fillStyle=q;g.fillRect(x,y,w,h)},sk=['#b9794e','#c98d60','#a4673f'][v%3],X=13,Y=39,dk=shade(col,.68),lt=shade(col,1.22);
-    R(X-6,Y-1,14,3,'#00000040');const L=step?[[-3,0],[2,-2]]:[[-3,-2],[2,0]];for(const[a,b]of L){R(X+a-1,Y-7,4,8+b,'#2a1a14');R(X+a,Y-7,2,7+b,sk)}
+  function man(kind,col,step,v){const MO=HATK==='m',key=kind+col+step+v+HATK;if(PC[key])return PC[key];const c=cv0(28,44),g=c.getContext('2d'),R=(x,y,w,h,q)=>{g.fillStyle=q;g.fillRect(x,y,w,h)},sk=['#b9794e','#c98d60','#a4673f'][v%3],X=13,Y=39,dk=shade(col,.68),lt=shade(col,1.22);
+    R(X-6,Y-1,14,3,'#00000040');const L=step?[[-3,0],[2,-2]]:[[-3,-2],[2,0]];for(const[a,b]of L){R(X+a-1,Y-7,4,8+b,'#2a1a14');R(X+a,Y-7,2,7+b,MO?'#39404c':sk)}
     R(X-5,Y-17,12,12,'#2a1a14');R(X-4,Y-16,10,10,col);R(X-4,Y-16,3,10,dk);R(X+3,Y-16,3,10,lt);R(X-4,Y-11,10,1,v%2?'#f0d9a0':dk);R(X-4,Y-7,10,2,dk);R(X+5,Y-14+step,2,6,sk);R(X-5,Y-13-step,2,6,sk);
     R(X-3,Y-25,8,9,'#2a1a14');R(X-2,Y-23,6,6,sk);R(X+2,Y-23,2,6,shade(sk,1.14));R(X-2,Y-24,6,2,'#21140f');R(X+2,Y-21,1,1,'#21140f');
-    if(kind==='soldier'){R(X-3,Y-26,8,4,'#8b98a0');R(X-2,Y-28,6,2,'#c2ccd0');R(X,Y-30,2,2,'#c5483f');R(X+8,Y-36,1,36,'#6b4a2e');R(X+7,Y-40,3,5,'#e6eaea');R(X-8,Y-15,5,9,'#2a1a14');R(X-7,Y-14,3,7,'#d9a63c')}
+    if(MO&&(kind==='soldier'||kind==='raid')){const q=kind==='raid'?'#6b5a3a':'#56684a';R(X-4,Y-27,10,4,q);R(X-3,Y-29,8,2,shade(q,1.25));R(X+6,Y-22,2,16,'#2a2420');R(X+5,Y-12,3,5,'#7d5130')}
+    else if(kind==='soldier'){R(X-3,Y-26,8,4,'#8b98a0');R(X-2,Y-28,6,2,'#c2ccd0');R(X,Y-30,2,2,'#c5483f');R(X+8,Y-36,1,36,'#6b4a2e');R(X+7,Y-40,3,5,'#e6eaea');R(X-8,Y-15,5,9,'#2a1a14');R(X-7,Y-14,3,7,'#d9a63c')}
     else if(kind==='raid'){R(X-4,Y-26,10,4,'#5b3b28');R(X-3,Y-28,8,2,'#7d5a3c');R(X+7,Y-26,2,14,'#d9dde0');R(X+6,Y-13,4,2,'#8a5a2a')}
     else if(kind==='carry'){R(X-6,Y-31,14,6,'#5b3b20');R(X-5,Y-30,12,4,'#e2bd62');R(X-5,Y-32,12,2,'#f3dc94')}
-    else if(v%4===1){R(X-6,Y-24,14,2,'#a88341');R(X-4,Y-26,10,2,'#d8b565');R(X-1,Y-28,4,2,'#ecd08a')}else if(v%4===2){R(X-3,Y-25,8,3,shade(col,1.3))}else if(v%4===3){R(X-1,Y-27,4,3,'#21140f')}
+    else hatOn(R,X+1,Y-23,col,v);if(HATK!=='m'&&HATK!=='fur'&&v%4===3&&kind==='walk'){R(X-1,Y-27,4,3,'#21140f')}
     return PC[key]=c}
   return{bake,define,road,canal,pond,farm,yard,ground,man,tile,wild:(g,biome,x0,y0,x1,y1,x,y,t,d)=>paintBase(null,biome,x0,y0,x1,y1,{g,x,y,t,d})}})();
 function sprite(name,n,up,draw){CART.define(name,()=>CART.bake(name,n,up,draw))}
