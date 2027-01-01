@@ -12,7 +12,7 @@ sprite('pave',2,6,({P})=>{P(.6,0,0,.8,2,2,'stone');P(0,.6,0,2,.8,2,'stone')});
 const isZ=t=>!!(t&&t!=='x'&&B[t].zone),ZC=['','#7fd07a','#6fb6ea','#f0cf5a'];
 function fixS(){ // เติมค่าของระบบใหม่ให้เซฟเก่า
   const e=()=>Array(N*N).fill(0);if(!Array.isArray(S.Z)||S.Z.length!==N*N)S.Z=e();if(!Array.isArray(S.P)||S.P.length!==N*N)S.P=e();
-  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();fixAu();fixStory();fixGar();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
+  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();fixRoads();S.hard=hardN();fixAu();fixStory();fixGar();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
 function zoneRect(t,a,b){const z=B[t].zone,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),r=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=I(x,y);if(z===9?S.Z[k]:S.T[k]!==1&&S.T[k]!==4)r.push(k)}return r}
 function paintZone(t,a,b){const z=B[t].zone;for(const k of zoneRect(t,a,b))S.Z[k]=z===9?0:z;drawGround()}
 // ความต้องการของเมือง 0 พอแล้ว 1 มีบ้าง 2 สูง และสิ่งที่ชาวเมืองจะสร้าง
@@ -168,14 +168,14 @@ function incParts(){
   L.push(['ภาษีบ้านที่ยกระดับ',luxTax()*(1+M('tax'))]);
   L.push([`การค้า ${n} ฉบับ`,dealN(n)*.07*(1+e*.5)*(S.cnt.port?1.6:1)*(1+M('trade'))]);
   let t=0;for(const q of provs(S.civ))if(!built(q))t+=.1*(1+e*.5)*(S.pb[q]&&S.pb[q].dev?2:1)*occInc(q)*({gold:1.8,trade:1.5}[PROV[q][4]]||1);L.push(['ส่วยจากดินแดน',t]);{const k=(goldHere()+tsum('gold'))*(1+e*.3);if(k>0)L.push(['เหมืองทอง',k])}
-  const g=L.reduce((a,x)=>a+x[1],0);if(S.vassal)L.push(['ส่งบรรณาการ',-g*.25]);if(S.euro>50)L.push(['ต่างชาติคุมศุลกากร',-g*(S.euro-50)*.008]);
+  const g=L.reduce((a,x)=>a+x[1],0);if(hardN())L.push([`ค่าดูแลเมือง ระดับ${HARD[hardN()].n}`,-g*(1-hm('tax')+admK())]);if(roadsN())L.push(['ซ่อมถนนเชื่อมเมือง',-roadsN()*.02*(1+e*.4)]);if(S.vassal)L.push(['ส่งบรรณาการ',-g*.25]);if(S.euro>50)L.push(['ต่างชาติคุมศุลกากร',-g*(S.euro-50)*.008]);
   L.push(['งบกองทัพ',-totalSol()*.052*(1+e*.27)*cheap*BM[bd(0)]]);
   if(S.nav)L.push(['กองเรือ',-S.nav*.022*(1+e*.35)*cheap*BM[bd(0)]]);
   L.push(['งบบริการเมือง',-(upkeep()+tsum('up'))*(1+e*.45)*BM[bd(1)]]);
   L.push(['งบขุนนาง',-(p*.0025+Math.max(0,p-90)*.0065+(provs(S.civ).length-1)*.05+townsN()*.12)*(1+e*.14)*BM[bd(2)]]);
   if(S.debt>1)L.push(['ดอกเบี้ย',-S.debt*.00004]);return L}
 // เมืองใหญ่ขึ้น ที่ดินและค่าแรงแพงขึ้น
-const landK=()=>1+Math.max(0,popNow()-80)/350;
+const landK=()=>(1+Math.max(0,popNow()-80)/350)*hm('cost');
 // ขายสินค้ามากพร้อมกัน ราคาตก
 const exportPay=(k,dt)=>k*2.5/(1+k/Math.max(.01,dt)*1.6)*(1+M('trade'));
 // คลังว่าง: หยุดถามก่อนว่าจะแก้อย่างไร ถ้ายังว่างต่อ ความมั่นคงจึงค่อยๆ ลด

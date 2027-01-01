@@ -13,7 +13,7 @@ const foodL=l=>l.reduce((a,b)=>a+(store(b)?b.stock:0),0),foodCap=l=>l.reduce((a,
 const townName=p=>p===S.home?`เมืองหลวง ${PROV[p][0]}`:PROV[p][0];
 const townsN=()=>provs(S.civ).filter(p=>p!==S.home&&built(p)).length;
 const townCost=()=>Math.round((350+250*townsN())*(1+S.era*.6)),townWood=80;
-const taxOf=(p,n)=>(Math.min(n,100)*.022+Math.max(0,n-100)*.008)*(p===S.home?1:.8*(resOf(p)==='trade'?1.4:1)*occInc(p))*lordK(p,'tax');
+const taxOf=(p,n)=>(Math.min(n,100)*.022+Math.max(0,n-100)*.008)*(p===S.home?1:.8*(resOf(p)==='trade'?1.4:1)*occInc(p)*(roadNet().has(p)?1.1:1))*lordK(p,'tax');
 const taxAll=()=>taxOf(S.at||S.home,popNow())+parkedP().reduce((a,p)=>a+taxOf(p,popT(S.towns[p])),0);
 const goldHere=()=>resOf(S.at||S.home)==='gold'?S.b.reduce((a,b)=>a+(b.type==='mine'&&b.on?b.eff*.35:0),0):0;
 const upkeep=()=>S.b.reduce((a,b)=>a+(b.type==='house'||b.own?0:B[b.type].deco?.003:Math.max(.012,(B[b.type].$||0)*.0002)),0);
@@ -54,7 +54,7 @@ function foundTown(p){
 function loseTown(p){if(!S.towns||p===S.home)return;garLost(p);if(S.at===p){enterTown(S.home,true);note(`คุณถอยจาก${PROV[p][0]}กลับเมืองหลวง`,'bad')}}
 function regainTown(p){const t=S.towns&&S.towns[p];if(!t)return;for(const b of t.b)b.pop=Math.floor(b.pop*.6);t.homeless=0;note(`เมืองที่คุณเคยสร้างไว้ที่${PROV[p][0]}ยังอยู่ แต่คนหายไปเกือบครึ่ง`)}
 function homeAgain(why){if(atHome())return;if(enterTown(S.home,true)&&why)note(why,'bad')}
-const foodNet=t=>(S.dryNow?t.sm.fd:t.sm.food)*Math.max(.2,1+M('food'))*(1-S.leak)-popT(t)*.02*S.ration;
+const foodNet=t=>(S.dryNow?t.sm.fd:t.sm.food)*Math.max(.2,1+M('food'))*(1-S.leak)-popT(t)*.02*S.ration*hm('food');
 const pickHouse=(t,f)=>{const h=t.b.filter(b=>b.type==='house'&&f(b));return h[Math.random()*h.length|0]};
 const townCap=t=>crowdBase()+t.b.reduce((a,b)=>a+(b.type==='house'?(b.hl||0)*2:0),0);
 function townTick(dt){

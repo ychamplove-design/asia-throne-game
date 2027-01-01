@@ -95,21 +95,20 @@ const CART=(()=>{
   // ---- พื้นธรรมชาติทั้งแผนที่ คำนวณทีละจุด แล้วซ่อมเฉพาะช่องที่เปลี่ยน
   let base=null,bT=null,bKey='',bId=null;const KEEP=new Map();
   function depth(T){const d=new Uint8Array(N*N).fill(9),q=[];for(let k=0;k<N*N;k++)if(T[k]!==1){d[k]=0;q.push(k)}for(let h=0;h<q.length;h++){const k=q[h],x=k%N,y=k/N|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(inMap(x+a,y+b)&&d[k+a+b*N]>d[k]+1){d[k+a+b*N]=d[k]+1;q.push(k+a+b*N)}}return d}
-  function paintBase(T,biome,x0,y0,x1,y1){
-    const N2=N,OXX=N*32+8,g=base.getContext('2d'),W=x1-x0,H=y1-y0,I0=new ImageData(W,H),d=I0.data,LC=LANDC[biome],cs=[0,1,2,3,4,5].map(t=>LC[t].map(hex)),DP=depth(T),lush=hex(biome==='desert'?'#b9b16e':biome==='steppe'?'#a9ad60':'#7fa552'),dryc=hex(biome==='desert'?'#e3cc96':biome==='steppe'?'#c6ba78':'#a7b565'),sand=hex(biome==='temperate'?'#cdb98a':'#dcc48e');
-    const S4=4,gw=(W>>2)+2,gh=(H>>2)+2,wx=new Float32Array(gw*gh),wy=new Float32Array(gw*gh),pa=new Float32Array(gw*gh);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const X=x0+i*4,Y=y0+j*4,k=j*gw+i;wx[k]=(vn(X/38,Y/22)-.5)*.75+(vn(X/13,Y/8)-.5)*.3;wy[k]=(vn(X/38+50,Y/22)-.5)*.75+(vn(X/13+50,Y/8)-.5)*.3;pa[k]=vn(X/120+9,Y/70)*.65+vn(X/34,Y/20+30)*.35}
-    const soil=[hex('#7a5a3a'),hex('#5e4430'),hex('#8c6a44')];
-    for(let j=0;j<H;j++){const Y=y0+j,q=(Y+.5)/16;for(let i=0;i<W;i++){const X=x0+i,rr=(X+.5-OXX)/32,u=(rr+q)/2,v=(q-rr)/2,o=(j*W+i)*4;
-      if(u<0||v<0||u>=N2||v>=N2){const uu=Math.min(u,N2-.001),b=Y-(Math.abs(rr)/-1+N2*2)*16;if(Math.abs(rr)<N2&&b>=0&&b<14){const c=soil[b<2?2:(b/4+nh(X>>3,0)|0)%2],m=(rr<0?.78:1)*(.92+nh(X,Y)*.12);d[o]=c[0]*m;d[o+1]=c[1]*m;d[o+2]=c[2]*m;d[o+3]=255}continue}
+  function paintBase(T,biome,x0,y0,x1,y1,O){
+    const N2=N,K=O?2:1,OXX=O?0:N*32+8,g=O?O.g:base.getContext('2d'),W=(x1-x0)/K,H=(y1-y0)/K,I0=new ImageData(W,H),d=I0.data,LC=LANDC[biome],cs=[0,1,2,3,4,5].map(t=>LC[t].map(hex)),DP=O?null:depth(T),lush=hex(biome==='desert'?'#b9b16e':biome==='steppe'?'#a9ad60':'#7fa552'),dryc=hex(biome==='desert'?'#e3cc96':biome==='steppe'?'#c6ba78':'#a7b565'),sand=hex(biome==='temperate'?'#cdb98a':'#dcc48e');
+    const S4=4,gw=(W>>2)+2,gh=(H>>2)+2,wx=new Float32Array(gw*gh),wy=new Float32Array(gw*gh),pa=new Float32Array(gw*gh);for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const X=(x0+i*4*K)+(O?N*32+8:0),Y=y0+j*4*K,k=j*gw+i;wx[k]=(vn(X/38,Y/22)-.5)*.75+(vn(X/13,Y/8)-.5)*.3;wy[k]=(vn(X/38+50,Y/22)-.5)*.75+(vn(X/13+50,Y/8)-.5)*.3;pa[k]=vn(X/120+9,Y/70)*.65+vn(X/34,Y/20+30)*.35}
+        for(let j=0;j<H;j++){const Y=y0+j*K,q=(Y+.5)/16;for(let i=0;i<W;i++){const X=x0+i*K+(O?N*32+8:0),rr=(X+.5-N*32-8)/32,u=(rr+q)/2,v=(q-rr)/2,o=(j*W+i)*4;
+      if(O?u>1&&v>1&&u<N2-1&&v<N2-1:u<0||v<0||u>=N2||v>=N2)continue;
       const k4=(j>>2)*gw+(i>>2),fx=(i&3)/4,fy=(j&3)/4,L=(A)=>A[k4]*(1-fx)*(1-fy)+A[k4+1]*fx*(1-fy)+A[k4+gw]*(1-fx)*fy+A[k4+gw+1]*fx*fy;
       const U=u-.5+L(wx),V=v-.5+L(wy),a=Math.floor(U),b=Math.floor(V),f=U-a,h=V-b,p=L(pa);let w=0,R=0,G=0,B0=0,sw=0,fo=0,ro=0,dp=0,du=0;
-      for(let t=0;t<4;t++){const cx=cl(a+(t&1),0,N2-1),cy=cl(b+(t>>1),0,N2-1),q1=(t&1?f:1-f)*(t>>1?h:1-h),ty=T[cy*N2+cx];if(ty===1){w+=q1;dp+=q1*DP[cy*N2+cx];continue}const c=cs[ty][1];R+=c[0]*q1;G+=c[1]*q1;B0+=c[2]*q1;sw+=q1;if(ty===2)fo+=q1;if(ty===4)ro+=q1;if(ty===5)du+=q1}
+      for(let t=0;t<4;t++){const cx=O?a+(t&1):cl(a+(t&1),0,N2-1),cy=O?b+(t>>1):cl(b+(t>>1),0,N2-1),q1=(t&1?f:1-f)*(t>>1?h:1-h),ty=O?O.t(cx,cy):T[cy*N2+cx];if(ty===1){w+=q1;dp+=q1*(O?O.d(cx,cy):DP[cy*N2+cx]);continue}const c=cs[ty][1];R+=c[0]*q1;G+=c[1]*q1;B0+=c[2]*q1;sw+=q1;if(ty===2)fo+=q1;if(ty===4)ro+=q1;if(ty===5)du+=q1}
       const n=nh(X,Y);let r1,g1,b1,m;
       if(w>.5){const D=cl((w-.5)*2,0,1),z=wave(X,Y,1),c=mix([112,186,190],[46,124,154],Math.pow(D,.7));m=w<.545?1.16:z>1.05?1.13:z;r1=c[0];g1=c[1];b1=c[2];const q9=cl((dp/w-2)/3.5,0,1)*.62;r1+=(24-r1)*q9;g1+=(72-g1)*q9;b1+=(118-b1)*q9}
       else{const iv=1/(sw||1);r1=R*iv;g1=G*iv;b1=B0*iv;const e=cl((p-.5)*2.4,-1,1)*(1-ro)*(1-du),c=e>0?lush:dryc,z=Math.abs(e)*.5;r1+=(c[0]-r1)*z;g1+=(c[1]-g1)*z;b1+=(c[2]-b1)*z;m=n<.06?1.1:n>.94?.88:.97+n*.05;m*=1-fo*.1;if(du>.3)m*=.96+Math.sin((X*.35+Y*1.1)/5+vn(X/30,Y/18)*9)*.045*du;if(ro>.3){const cr=vn(X/6,Y/3);if(cr>.66)m*=.84;else if(cr<.25)m*=1.1}
         if(w>.3){const z2=cl((w-.3)/.1,0,1);r1+=(sand[0]-r1)*z2;g1+=(sand[1]-g1)*z2;b1+=(sand[2]-b1)*z2;if(w>.46)m*=.84}}
       d[o]=r1*m;d[o+1]=g1*m;d[o+2]=b1*m;d[o+3]=255}}
-    g.putImageData(I0,x0,y0);
+    if(O)return g.putImageData(I0,O.x,O.y);g.putImageData(I0,x0,y0);
     // กอหญ้า ดอกไม้ ก้อนหิน พุ่มไม้
     const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)},FL=biome==='desert'?['#e9a04a','#f4e2a0']:['#f6d6e2','#fff3c0','#e98ba4','#f2f2ff'];
     for(let y=0;y<N2;y++)for(let x=0;x<N2;x++){const px=OXX+(x-y)*32,py=(x+y)*16;if(px<x0-32||px>x1+32||py<y0-32||py>y1)continue;const t=T[y*N2+x];if(t===1)continue;const col=LC[t][1],dk=shade(col,.72),lt=shade(col,1.25);
@@ -134,5 +133,5 @@ const CART=(()=>{
     else if(kind==='carry'){R(X-6,Y-31,14,6,'#5b3b20');R(X-5,Y-30,12,4,'#e2bd62');R(X-5,Y-32,12,2,'#f3dc94')}
     else if(v%4===1){R(X-6,Y-24,14,2,'#a88341');R(X-4,Y-26,10,2,'#d8b565');R(X-1,Y-28,4,2,'#ecd08a')}else if(v%4===2){R(X-3,Y-25,8,3,shade(col,1.3))}else if(v%4===3){R(X-1,Y-27,4,3,'#21140f')}
     return PC[key]=c}
-  return{bake,define,road,canal,pond,farm,yard,ground,man,tile}})();
+  return{bake,define,road,canal,pond,farm,yard,ground,man,tile,wild:(g,biome,x0,y0,x1,y1,x,y,t,d)=>paintBase(null,biome,x0,y0,x1,y1,{g,x,y,t,d})}})();
 function sprite(name,n,up,draw){CART.define(name,()=>CART.bake(name,n,up,draw))}

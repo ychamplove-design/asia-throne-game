@@ -195,3 +195,9 @@ button{touch-action:manipulation}button,#top,#clock,#goals,#alerts{-webkit-user-
 .fx{display:flex;flex-wrap:wrap;gap:4px 6px;margin:6px 0;font-size:13.5px}.fx span{border:1px solid currentColor;border-radius:10px;padding:0 9px;line-height:1.6}.since{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:10px 0}.since summary{cursor:pointer;font-weight:600;min-height:28px}.since p{margin:3px 0}.past{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:14px}.past .fx{font-size:12.5px}.opts button.on small{color:#4d1c2c}
 
 .uchips .sp b{color:var(--gold)}.uchips .on.sp b{color:inherit}
+
+/* เมืองข้างๆ รอบแผนที่ */
+#near button{position:fixed;transform:translate(-50%,-100%);display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:center;justify-items:start;padding:4px 10px;min-height:40px;background:var(--panel);border:1px solid var(--line);line-height:1.2;text-align:left;font-size:14px}
+#near button[hidden]{display:none}#near i{width:10px;height:10px;border-radius:2px}#near small{grid-column:1/-1;font-size:12px;color:var(--dim)}#near .mine{border-color:var(--ok)}#near .mine small{color:var(--ok)}#near .war{border-color:var(--bad)}
+#menu .sv{background:var(--gold);border-color:var(--gold);color:#2c2208;font-weight:700}
+.codeb{border:1px solid var(--gold);border-radius:8px;padding:4px 14px 12px;margin:10px 0}.codeb textarea{width:100%;margin-top:8px}.big{font-size:17px;min-height:46px}.nearc h3:first-child{margin-top:0;font-size:20px}

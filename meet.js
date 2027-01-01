@@ -8,7 +8,7 @@ const nearProv=(lon,lat)=>{const c=CELL[clampN(Math.floor((WY-lat)/DEG),0,MH-1)*
 // ชาติที่กล้าจะไม่รออยู่ในเมือง แต่ยกทัพออกมาดัก
 function sortie(o){delete o.ef;const n=S.own[o.to];if(o.sea||n==='free'||!NAT[n]||R01()>Math.min(.8,.35+(NAT[n].agg||0)*.6))return o;o.ef={n:Math.max(3,Math.round(provDef(o.to)*(.55+R01()*.25))),d:.12+R01()*.2};return o}
 const efF=o=>Math.max(0,o.t/o.dur-o.ef.d);
-const goHome=(o,n)=>{const at=opAt(o),h=pll(S.home),q={...o,n,back:1,f0:1,tx:at,t:0,sg:0,ld:0,dur:Math.max(8,(8+Math.hypot(at[0]-h[0],at[1]-h[1])*2.6)/(1+M('speed')))};for(const k of['end','ef','foe','vs','fx'])delete q[k];return q};
+const goHome=(o,n)=>{const at=opAt(o),h=pll(S.home),q={...o,n,back:1,f0:1,tx:at,t:0,sg:0,ld:0,dur:Math.max(8,(8+Math.hypot(at[0]-h[0],at[1]-h[1])*2.6*(o.wf||1))/(1+M('speed')))};for(const k of['via','lw','wf','end','ef','foe','vs','fx'])delete q[k];return q};
 function meet(o,manual){ // true = ยังเดินอยู่หรือเจอกันแล้ว ไม่ต้องไปขั้นถึงเมือง
   if(o.back||o.sg||o.ld)return false;const g=Math.min(1,o.t/o.dur);
   if(o.vs){const r=S.plan&&S.plan.raid;if(!r||S.done.raid){const q=goHome(o,o.n);delete o.vs;delete o.fx;Object.assign(o,q);return true}if(g+raidF()<1){o.t=Math.min(o.t,o.dur);return true}}

@@ -31,9 +31,9 @@ const price=t=>Math.round((B[t].$||0)*(1+S.infl)*landK());
 const lock=t=>{const d=B[t];if(S.free[t]>0)return'';if(d.e&&S.era<d.e)return`เปิดในยุคที่ ${d.e+1}`;if(d.t&&!S.tech[d.t])return`ต้องมีเทคโนโลยี${TECH[d.t].n}`;if(t==='silo'&&S.noBomb)return'คุณสัญญาแล้วว่าจะไม่สร้าง';return''};
 let S,dirty=true,tool=null,flip=false,sel=null,hover=null,drag=null,cam={x:0,y:0},Z=2,dist={},net={},sicks=0,camInit=false;
 
-function newGame(civ='khmer',goal='free'){
+function newGame(civ='khmer',goal='free',hard=0){
   const c=NAT[civ];
-  S={v:2,civ,goal,home:HOME[civ],id:1,money:520,wood:170,iron:30,goods:0,clock:0,round:0,era:0,total:0,speed:1,mood:0,hap:60,taxL:1,stab:70,infl:0,debt:0,euro:0,exp:0,inc:0,
+  S={v:2,civ,goal,hard,rd:{},home:HOME[civ],id:1,money:520,wood:170,iron:30,goods:0,clock:0,round:0,era:0,total:0,speed:1,mood:0,hap:60,taxL:1,stab:70,infl:0,debt:0,euro:0,exp:0,inc:0,
     ration:1,missing:0,corrupt:Math.random()<.4,leak:.06,nextDry:false,free:{},flags:{},done:{},plan:{},pow:[20,20,20,20,20],reg:c.reg,regAt:0,trans:null,council:null,over:false,log:[],
     ruler:null,heirs:[],heirSel:-1,past:[],gens:0,falls:0,vassal:null,mem:[],queue:[],evq:[],evt:null,evd:{},used:{},rise:{},tech:{},rp:0,res:null,bombD:0,nukes:0,cnt:{},mods:{},ppl:[],gl:{},env:2,min:{}};
   fixS();for(const k in MIN)S.min[k]=newMin(k);S.leak=S.corrupt?.2:.06;
@@ -166,7 +166,7 @@ function step(dt){
     if(b.type==='market'&&b.on&&b.wk&&b.stock<30*E&&!S.walk.some(w=>w.to===b.id&&w.job==='mk')){const g=S.b.filter(q=>store(q)&&q.on&&q.stock>8).map(q=>[q,dTo(q,b)]).filter(a=>a[1]>=0).sort((a,c)=>a[1]-c[1])[0];
       if(g){const k=Math.min(25*E,g[0].stock);if(send(g[0],b,'carry',k,'mk'))g[0].stock-=k}}
     if(b.type==='baray'){const linked=adj(b.x,b.y,4).some(k=>net.river[k]||S.T[k]===1);b.lvl=Math.max(0,Math.min(1,b.lvl+dt*(S.dryNow?-.0025:rain?(linked?.02:.008):-.001)))}
-    if(b.type==='house'&&b.pop){const need=b.pop*.02*dt*S.ration;let ok=false;for(const id of b.sup||[]){const m=byId(id);if(m&&m.stock>=need){m.stock-=need;ok=true;break}}b.hunger=ok?Math.max(0,b.hunger-dt*3):b.hunger+dt}
+    if(b.type==='house'&&b.pop){const need=b.pop*.02*dt*S.ration*hm('food');let ok=false;for(const id of b.sup||[]){const m=byId(id);if(m&&m.stock>=need){m.stock-=need;ok=true;break}}b.hunger=ok?Math.max(0,b.hunger-dt*3):b.hunger+dt}
   }
   const pop=popAll();S.goods=Math.max(0,S.goods-(pop*.0012+luxTax()*.25)*dt);
   if(S.goods>150&&S.cnt.market){const k=S.goods-150;S.goods=150;S.money+=exportPay(k,dt)}
@@ -189,7 +189,7 @@ function commuter(){if(S.walk.length>150)return;const ws=S.b.filter(b=>b.from&&b
 function slow(dt){
   assign();S.trT=(S.trT||0)+dt;if(S.trT>6){S.trT=0;traffic()}zoneTick(dt);S.mood=Math.max(-40,Math.min(40,S.mood*Math.pow(.994,dt)));S.inc=income();if(!S.over)brokeTick(dt);let sum=0,n=0;
   const hs=S.b.filter(b=>b.type==='house'),sick=Math.max(.15,1-Math.min(.85,M('health')))*[1.6,1,.7][bd(1)],war=Object.values(S.nat).some(o=>o.war&&!o.dead);
-  const all=M('happy')+[-6,0,4][bd(1)]+[5,0,-8][S.taxL]+(S.goods>1?6:0)-S.infl*35-(war?3:0)-S.era*2+S.mood-(S.homeless>0?4:0)+lordHap(S.at);
+  const all=M('happy')+[-6,0,4][bd(1)]+[5,0,-8][S.taxL]+(S.goods>1?6:0)-S.infl*35-(war?3:0)-S.era*2+S.mood-(S.homeless>0?4:0)+lordHap(S.at)+hm('hap');
   const deco=S.b.filter(b=>B[b.type].deco);for(const h of hs){h.nice=decoAt(h,deco);const wet=cells(h).some(k=>net.n5[k]);h.wet=wet;h.fear=S.b.some(q=>q.type==='barracks'&&cdist(h,q)<4);h.god=near(h,'temple',12);h.doc=near(h,'hospital',12);h.shop=near(h,'market',12);h.edu=EDU.some(t=>near(h,t,14));h.smog=smog(h);
     const t=45+(h.hunger>8?-35:14)+(wet?7:-10)+(h.god?12:0)+(h.shop?6:0)+(h.doc?5:0)+h.nice-(h.fear?12:0)-(h.smog?10:0)-(h.ill>0?6:0)+all;
     h.hap+=(Math.max(0,Math.min(100,t))-h.hap)*Math.min(1,dt*.08);sum+=h.hap*h.pop;n+=h.pop;
@@ -261,7 +261,7 @@ function canPlace(type0,x,y,gift){
   if(type0==='pave'){const k=inMap(x,y)?I(x,y):-1,w=k<0||!isRoad(k)?'วางได้บนถนนเดิมเท่านั้น':S.P[k]?'มีอยู่แล้ว':S.money<price('pave')?'เงินไม่พอ':'';return{ok:!w,why:w,tips:[]}}
   const type=eff(type0,x,y),d=B[type],r={ok:true,why:'',tips:[]};const no=w=>{if(r.ok){r.ok=false;r.why=w}};if(!gift&&lock(type))no(lock(type));
   for(let i=0;i<d.s;i++)for(let j=0;j<d.s;j++){
-    if(!inMap(x+i,y+j)){no('นอกแผนที่');continue}const k=I(x+i,y+j),t=S.T[k],g=S.G[k];
+    if(!inMap(x+i,y+j)){no('นอกเขตเมือง');continue}const k=I(x+i,y+j),t=S.T[k],g=S.G[k];
     if(t===1&&type!=='bridge'&&!(type==='wall'&&g===5))no('วางบนแม่น้ำไม่ได้');
     if(t===4&&!['temple','wall','road','bridge','tower','fort'].includes(type))no('บนเนินสร้างได้แค่ศาสนสถาน ป้อม หอ กำแพง และถนน');
     if(net.occ&&net.occ[k])no('มีอาคารอยู่แล้ว');
@@ -364,7 +364,7 @@ function drawGround(){
     if(G===5||G===6){const xw=[1,-1].filter(a=>isR(x+a,y)).length,yw=[1,-1].filter(b=>isR(x,y+b)).length,q=SPR['bridge'+(xw>=yw?1:0)];gg.drawImage(q.c,px-q.ax,py-q.ay,q.w,q.h)}
   }}
 const scr=(x,y)=>[(x-y)*16-cam.x,(x+y)*8-cam.y];
-function resize(){CW=Math.ceil(innerWidth/Z);CH=Math.ceil(innerHeight/Z);RK=Math.min(2,Z*(devicePixelRatio||1));cv.width=Math.ceil(CW*RK);cv.height=Math.ceil(CH*RK);cv.style.width=CW*Z+'px';cv.style.height=CH*Z+'px';cv.style.imageRendering=Z*(devicePixelRatio||1)/RK%1?'auto':'pixelated'}
+function resize(){{const[a,b]=OM();Z=Math.max(Z,innerWidth/(HX+a)/2,innerHeight/(N*16+b*2))}CW=Math.ceil(innerWidth/Z);CH=Math.ceil(innerHeight/Z);RK=Math.min(2,Z*(devicePixelRatio||1));cv.width=Math.ceil(CW*RK);cv.height=Math.ceil(CH*RK);cv.style.width=CW*Z+'px';cv.style.height=CH*Z+'px';cv.style.imageRendering=Z*(devicePixelRatio||1)/RK%1?'auto':'pixelated'}
 function center(x,y){cam.x=(x-y)*16-innerWidth/Z/2;cam.y=(x+y)*8-innerHeight/Z/2}
 function blit(n,x,y,fl,a,dz=0){const s=SP(n,styleNow(),S.era),[px,py0]=scr(x,y),py=py0-dz;if(px<-150||py<-90||px>CW+150||py>CH+150)return;g.globalAlpha=a||1;
   if(fl){g.save();g.translate(Math.round(px),0);g.scale(-1,1);g.drawImage(s.c,-s.ax,Math.round(py)-s.ay,s.w,s.h);g.restore()}else g.drawImage(s.c,Math.round(px)-s.ax,Math.round(py)-s.ay,s.w,s.h);g.globalAlpha=1}
@@ -379,10 +379,9 @@ function sky(now){
   for(let i=0;i<5;i++){const w=90+i%3*40,x=((i*347+now/70)%(N*32+400))-N*16-200-cam.x,y=(i*173)%(N*16)-cam.y;if(x<-w||y<-w||x>CW+w||y>CH+w)continue;const q=g.createRadialGradient(x,y,0,x,y,w);q.addColorStop(0,'#0a182420');q.addColorStop(1,'#0a182400');g.save();g.translate(0,y*.5);g.scale(1,.5);g.fillStyle=q;g.fillRect(x-w,y-w,w*2,w*2);g.restore()}
   if(S.clock<RAIN&&!S.dryNow)return;for(let f=0;f<2;f++){const X=((now/(28+f*9)+f*700)%(CW+500))-200,Y=CH*(.25+f*.33)+Math.sin(now/2600+f)*24;for(let i=0;i<5;i++){const x=X-Math.abs(i-2)*9,y=Y+(i-2)*6,w=Math.sin(now/110+i*1.3)*1.6;g.fillStyle='#0003';g.fillRect(x+4,y+34,3,1);g.fillStyle='#f6f3ea';g.fillRect(x-.5,y,2,1);g.fillRect(x-2.5,y-w,2,.8);g.fillRect(x+1.5,y-w,2,.8)}}}
 function draw(){
-  frame++;cam.x=Math.max(-N*16-60,Math.min(N*16+60-CW,cam.x));cam.y=Math.max(-90,Math.min(N*16+110-CH,cam.y));
-  if(CW>N*32+120)cam.x=-CW/2;if(CH>N*16+200)cam.y=N*8-CH/2;
-  g.setTransform(RK,0,0,RK,0,0);g.imageSmoothingEnabled=RK<2;g.imageSmoothingQuality='high';g.fillStyle='#14231f';g.fillRect(0,0,CW,CH);{const x=Math.round(-cam.x)-OX,y=Math.round(-cam.y);g.drawImage(ground,x,y,N*32+8,N*16+8)}const now=performance.now();
-  drawView();if(isZ(tool)){for(let k=0;k<N*N;k++)if(S.Z[k]&&!net.occ[k]&&!S.G[k])tint(k%N,k/N|0,ZC[S.Z[k]])}
+  frame++;{const[a,b]=OM();cam.x=clampN(cam.x,-HX-a,HX+a-CW);cam.y=clampN(cam.y,-b,N*16+b-CH)}
+  g.setTransform(RK,0,0,RK,0,0);g.imageSmoothingEnabled=RK<2;g.imageSmoothingQuality='high';g.fillStyle='#14231f';g.fillRect(0,0,CW,CH);drawRegion(performance.now());{const x=Math.round(-cam.x)-OX,y=Math.round(-cam.y);g.drawImage(ground,x,y,N*32+8,N*16+8)}const now=performance.now();
+  drawEdge();drawView();if(isZ(tool)){for(let k=0;k<N*N;k++)if(S.Z[k]&&!net.occ[k]&&!S.G[k])tint(k%N,k/N|0,ZC[S.Z[k]])}
   for(let k=0;k<N*N;k++)if(S.T[k]===1||S.G[k]===2){const[px,py]=scr(k%N,k/N|0);if(px<-20||py<-20||px>CW+20||py>CH+20)continue;const q=(now/1500+k*.377)%1,z=Math.floor(now/1500+k*.377),a=((k*13+z*29)%17)-8;g.fillStyle=`rgba(232,250,252,${.5*Math.sin(q*Math.PI)})`;g.fillRect(px+a-2+q*3,py+5+((k*5+z*11)%7),4+z%3,.5);if((k+z)%3===0)g.fillRect(px-a+q*3,py+8+((k+z)%4),2,.5)}
   const lead=S.walk.find(w=>w.kind==='raid'&&w.str);
   if(lead){g.fillStyle=lead.siege?'#ffd977':'#ff3b2b';const f=(frame>>3)%4;for(let i=Math.max(0,Math.floor(lead.p));i<lead.path.length;i++){if(i%4===f)continue;const k=lead.path[i],[px,py]=scr(k%N,k/N|0);g.fillRect(Math.round(px)-3,Math.round(py)+7,6,3)}}
@@ -403,7 +402,7 @@ function draw(){
   if(!view)sky(now);
   if(S.clock<RAIN&&!S.dryNow){g.fillStyle='#20344a1c';g.fillRect(0,0,CW,CH);g.fillStyle='#d4ecf466';for(let i=0;i<CW*CH/3600;i++){const x=(i*97+frame*2)%CW,y=(i*53+frame*7)%CH;g.fillRect(x,y,.5,6)}g.fillStyle='#e8f6fa88';for(let i=0;i<CW*CH/9000;i++){const z=frame/9+i*.37|0;g.fillRect((i*131+z*57)%CW,(i*71+z*43)%CH,2,.5)}}
   if(S.dryNow){g.fillStyle='#e8a03c18';g.fillRect(0,0,CW,CH)}
-  names();
+  names();nearLabels();
 }
 function out(x,y,s,c){const[px,py]=scr(x,y);edge(g,Math.round(px),Math.round(py),s,c)}
 function tint(x,y,c){const[px,py]=scr(x,y);g.globalAlpha=.45;diamond(g,Math.round(px),Math.round(py),c);g.globalAlpha=1}
@@ -596,7 +595,7 @@ cv.onpointermove=e=>{const h=pick(e);if(ptr.has(e.pointerId))ptr.set(e.pointerId
 let tapL=null;const dblTap=(e,d)=>{if(d.mv>=8){tapL=null;return false}const t=performance.now(),o=tapL,y=!!o&&o.tool===tool&&t-o.t<400&&Math.hypot(e.clientX-o.x,e.clientY-o.y)<24;tapL=y?null:{t,x:e.clientX,y:e.clientY,tool};return y};
 const up=e=>{ptr.delete(e.pointerId);const d=drag;if(!d||d.id!==e.pointerId)return;const h=pick(e);
   if(e.type==='pointercancel'){drag=null;return}
-  if(d.pan){drag=null;if(d.mv<=4&&h){if(e.button===2)pend?dropPend():setTool(null);else if(!tool){const k=net.occ[I(h.x,h.y)];select(k?byId(k):null)}}return}
+  if(d.pan){drag=null;if(d.mv<=4&&!h&&!tool&&e.button!==2)return nearTap(e);if(d.mv<=4&&h){if(e.button===2)pend?dropPend():setTool(null);else if(!tool){const k=net.occ[I(h.x,h.y)];select(k?byId(k):null)}}return}
   if(!h){drag=null;return}const dbl=dblTap(e,d);
   if(isZ(tool)||tool!=='x'&&B[tool].line){const a=d.rect||d.line||h,t=e.pointerType==='touch',one=q=>q.a.x===q.b.x&&q.a.y===q.b.y,n={a,b:h};drag=null;if(t)hover=null;if(dbl&&pend){confirmPend();return ui()}if(!(pend&&one(n)&&!one(pend)))pend=n;return ui()} // มือไปโดนจุดเดียว ไม่ทับแนวที่ลากไว้
   if(e.pointerType==='touch'){drag=null;hover=h;
@@ -631,8 +630,8 @@ async function packSave(){const z=new Blob([JSON.stringify(S)]).stream().pipeThr
 async function openSave(code){const u=Uint8Array.from(atob(code.replace(/\s/g,'')),c=>c.charCodeAt(0)),o=JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
   // รหัสอาจมาจากคนอื่น จึงไม่รับข้อความที่มีโค้ดหน้าเว็บปน
   if(!o||o.v!==2||!Object.hasOwn(HOME,o.civ)||!Array.isArray(o.b)||!Array.isArray(o.T)||o.T.length!==N*N||/[<>]/.test(JSON.stringify(o)))throw 0;return o}
-function resume(o){S=o;fixS();playing=true;sel=null;$('modal').hidden=true;$('modal').innerHTML='';buildMap();calcMods();civLook();recalc();if(S.council)renderCouncil();else if(S.evt)openEvent(S.evt);else if(S.over&&!S.free4)ending(S.endk);center(26,25)}
-let pickC='khmer',pickG='free';
+function resume(o){S=o;const old0=S.hard===undefined;fixS();playing=true;sel=null;$('modal').hidden=true;$('modal').innerHTML='';buildMap();calcMods();civLook();recalc();if(S.council)renderCouncil();else if(S.evt)openEvent(S.evt);else if(S.over&&!S.free4)ending(S.endk);center(26,25);if(old0)note('ใหม่: เลือกระดับความยากได้ที่ปุ่มเซฟเกม')}
+let pickC='khmer',pickG='free',pickH=1;
 const GN={land:['ดินแดน','ครอง 10 ดินแดน'],rich:['ความมั่งคั่ง','เงิน 15,000 และหนี้น้อยกว่า 1,000'],people:['ประชาชนมีสุข','ความสุข 75 และคน 400'],know:['ความรู้','เทคโนโลยี 48 อย่าง'],free:['ใช้ชีวิตไปเรื่อยๆ','ไม่มีเป้าหมายบังคับ']};
 function intro(){
   const el=$('modal'),run=playing&&!S.over,old1=kept('nakhon-v1');el.hidden=false;closePanel();setTool(null);
@@ -641,6 +640,7 @@ function intro(){
   <h3>คุณจะเป็นใคร</h3><div class="civs">${Object.keys(HOME).map(k=>`<button data-c="${k}" class="${k===pickC?'on':''}"><i style="background:${NAT[k].col}"></i>${NAT[k].n}</button>`).join('')}</div>
   <div class="civ"><b>${c.n}</b> นำโดย${c.ti} ${c.ruler} · ${REG[c.reg].n} · กำลังเริ่มต้น ${c.base}<br>${c.d}<br><span class="g">${modText(c.eff)}</span><br>♪ เพลงประจำเผ่า ${songLine(pickC)}</div>
   <h3>เป้าหมายของคุณ</h3><div class="civs">${Object.entries(GN).map(([k,v])=>`<button data-g="${k}" class="${k===pickG?'on':''}">${v[0]}</button>`).join('')}</div><p class="d">${GN[pickG][1]}</p>
+  <h3>ระดับความยาก</h3><div class="civs">${HARD.map((h,i)=>`<button data-h="${i}" class="${i===pickH?'on':''}">${h.n}</button>`).join('')}</div><p class="d">${HARD[pickH].d}<br>${hardTx(pickH)}</p>
   <p class="d">ลากเพื่อเลื่อนแผนที่ หมุนล้อเพื่อซูม ปุ่ม R หมุนอาคาร เว้นวรรคหยุดเวลา และวางผังตอนหยุดได้ สิ่งที่ตัดสินไปแล้วย้อนไม่ได้</p>
   <div class="acts"><button class="go" id="start">เริ่มครองเมือง</button>${run?'<button id="back">กลับไปเกมเดิม</button>':''}${old1?'<a href="prototype/index.html">เปิดเมืองต้นแบบเดิมของคุณ</a>':''}</div>${run?'<p class="r">เริ่มเกมใหม่จะลบเกมที่เล่นอยู่</p>':''}
   <h3>รหัสเซฟ</h3><p class="d">เกมเซฟเองในเบราว์เซอร์นี้ ถ้าล้างข้อมูลเบราว์เซอร์เซฟจะหาย คัดลอกรหัสเก็บไว้ หรือใช้เปิดต่อที่เครื่องอื่น</p>
@@ -649,8 +649,8 @@ function intro(){
   if($('cOut'))$('cOut').onclick=async()=>{let c;try{c=await packSave()}catch(e){return msg('เบราว์เซอร์นี้สร้างรหัสไม่ได้')}if(!$('code'))return;$('code').value=c;try{await navigator.clipboard.writeText(c);msg('คัดลอกแล้ว')}catch(e){$('code').select();msg('เลือกข้อความให้แล้ว กดคัดลอกได้เลย')}};
   $('cIn').onclick=async()=>{let o;try{o=await openSave($('code').value)}catch(e){return msg('รหัสไม่ถูกต้องหรือไม่ครบ')}resume(o);save()};
   el.scrollTop=t;drawPic($('pic'),{steppe:'era0',desert:'era0',tropic:'treasure',temperate:'info'}[c.biome]);
-  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{pickC=b.dataset.c;SND.hear(pickC);intro()});el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pickG=b.dataset.g;intro()});
-  $('start').onclick=()=>{playing=true;newGame(pickC,pickG);recalc();el.hidden=true;el.innerHTML='';center(26,25);save()};if($('back'))$('back').onclick=()=>{el.hidden=true;el.innerHTML=''}}
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{pickC=b.dataset.c;SND.hear(pickC);intro()});el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pickG=b.dataset.g;intro()});el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{pickH=+b.dataset.h;intro()});
+  $('start').onclick=()=>{playing=true;newGame(pickC,pickG,pickH);recalc();el.hidden=true;el.innerHTML='';center(26,25);save()};if($('back'))$('back').onclick=()=>{el.hidden=true;el.innerHTML=''}}
 let prev=0,uiT=0;
 function loop(t){
   const dt=Math.min(.1,(t-prev)/1000||0);prev=t;const live=atlasLive(dt),open=!$('modal').hidden||!!panel&&!live;

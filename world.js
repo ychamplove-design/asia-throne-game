@@ -19,7 +19,7 @@ const neighborsOf=n=>[...new Set(provs(n).flatMap(p=>[...ADJ[p]].map(q=>S.own[q]
 const trust=(n,v)=>{const o=S.nat[n];if(o)o.t=Math.max(0,Math.min(100,o.t+(v>0?v*(1-o.t/108):v)))};
 const avgTrust=()=>{const a=Object.keys(S.nat).filter(n=>alive(n)&&!NAT[n].eu&&n!=='free');return a.length?a.reduce((s,n)=>s+S.nat[n].t,0)/a.length:100};
 const EF=[1,1.25,1.7,2.5,4,6];
-function targetPow(n){const k=provs(n).length,b=NAT[n].base*EF[S.era]*(.45+.55*Math.min(2.2,k/Math.max(1,S.nat[n].k0)));return n==='mongol'?b*[1.5,.6,.45,.35,.4,.45][S.era]:b}
+function targetPow(n){const k=provs(n).length,b=hm('foe')*NAT[n].base*EF[S.era]*(.45+.55*Math.min(2.2,k/Math.max(1,S.nat[n].k0)));return n==='mongol'?b*[1.5,.6,.45,.35,.4,.45][S.era]:b}
 function addNat(n,t){S.nat[n]={t:t??(25+R01()*20),pow:NAT[n].base*EF[S.era],k0:1,tr:0,ally:0,war:0,dead:0}}
 function initWorld(){
   buildMap();S.own={};S.nat={};S.last={};S.news=[];S.wars=[];S.ops=[];S.pb={};
@@ -49,7 +49,7 @@ function worldTick(){
     w.st=w.p&&S.own[w.p]===w.b&&w.fw!=='b'?1:0;delete w.fw;S.nat[w.a].pow*=.95;S.nat[w.b].pow*=.93}
   S.wars=S.wars.filter(w=>w.left>0);
   // เพื่อนบ้านที่ไม่ไว้ใจคุณ
-  if(S.round>4)for(const n of neighborsOf(S.civ)){const o=S.nat[n];if(!o||o.war||o.ally||o.dead||NAT[n].eu||n==='free'||(o.calm||0)>S.round)continue;if(o.t<24&&R01()<Math.max(.08,NAT[n].agg)*(S.nukes?.05:.35)&&!S.evq.some(e=>e.act==='demand'))S.evq.push({k:'dyn',t:`คำขู่จาก${NAT[n].n}`,s:`ทูตของ${NAT[n].n}วางดาบลงบนพื้นห้องโถง เขาขอบรรณาการ และให้เวลาคุณตอบก่อนพระอาทิตย์ตก`,o:[['จ่าย',{m:-140,nt:14,h:-3}],['ชวนเขานั่งกินข้าวก่อน',{f:-20,nt:7}],['ปฏิเสธ',null]],act:'demand',n,pic:'mongolenvoy'})}
+  if(S.round>4)for(const n of neighborsOf(S.civ)){const o=S.nat[n];if(!o||o.war||o.ally||o.dead||NAT[n].eu||n==='free'||(o.calm||0)>S.round)continue;if(o.t<24&&R01()<hm('agg')*Math.max(.08,NAT[n].agg)*(S.nukes?.05:.35)&&!S.evq.some(e=>e.act==='demand'))S.evq.push({k:'dyn',t:`คำขู่จาก${NAT[n].n}`,s:`ทูตของ${NAT[n].n}วางดาบลงบนพื้นห้องโถง เขาขอบรรณาการ และให้เวลาคุณตอบก่อนพระอาทิตย์ตก`,o:[['จ่าย',{m:-140,nt:14,h:-3}],['ชวนเขานั่งกินข้าวก่อน',{f:-20,nt:7}],['ปฏิเสธ',null]],act:'demand',n,pic:'mongolenvoy'})}
   // สงครามที่ติดกับคุณค่อยๆ ล้า
   for(const n in S.nat)if(S.nat[n].war&&alive(n)&&R01()<.12&&S.nat[n].pow<myPow()*3){S.evq.push({k:'dyn',t:'ขอสงบศึก',s:`${NAT[n].n}เหนื่อยล้าแล้ว ทหารสองฝ่ายเริ่มแลกเกลือกันตอนกลางคืน เขาเสนอให้หยุด`,o:[['ตกลงหยุดยิง',{peace:1,h:5}],['เรียกค่าเสียหาย',{m:150,peace:1,nt:-10}],['รบต่อ',{P:[[1,3]]}]],n,pic:'peace'})}
   // ยุโรป
@@ -80,7 +80,7 @@ const myPow=()=>homeSol()*spK(allSrc())*(1+M('def')+M('atk')*.5+S.exp)*(1+S.era*
 const atkPow=n=>n*(1+M('atk')+S.exp)*(1+S.era*.2)*(has('supply')?1:.85);
 const provDef=p=>{const n=S.own[p],o=S.nat[n];return Math.round((o?o.pow:8)/Math.sqrt(Math.max(1,provs(n).length))*.75+4)};
 function reach(p){if(provs(S.civ).some(q=>ADJ[q].has(p)))return true;if(!has('port'))return false;const r=10+6*['junk','compass','treasure','galleon','iron','diesel','carrier'].filter(t=>S.tech[t]).length;return provs(S.civ).some(q=>Math.hypot(PROV[q][1]-PROV[p][1],PROV[q][2]-PROV[p][2])<r)}
-function sendOp(p,n){const h=S.home,d=Math.hypot(PROV[h][1]-PROV[p][1],PROV[h][2]-PROV[p][2]);if(!S.nat[S.own[p]].war)declareWar(S.own[p],true);pay(n*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))));S.ops.push(sortie({to:p,n,src:takeSrc(n),t:0,sea:bySea(p)?1:0,dur:Math.max(25,(30+d*3)/(1+M('speed')))}));note(`ทัพ ${n} หมวดออกเดินทางไป${PROV[p][0]}`)}
+function sendOp(p,n){const sea=bySea(p)?1:0;if(!S.nat[S.own[p]].war)declareWar(S.own[p],true);pay(n*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))));S.ops.push(sortie(setMarch({to:p,n,src:takeSrc(n),t:0,sea},march(p,null,sea))));note(`ทัพ ${n} หมวดออกเดินทางไป${PROV[p][0]}`)}
 function opsTick(dt){warFields();for(const o of S.ops){o.t+=dt;if(meet(o,!autoBattle&&!S.autoB)||o.t<o.dur)continue;if(o.back){o.end=1;continue}const manual=!autoBattle&&!S.autoB;if(manual&&S.battle)continue;if(o.sea){seaArrive(o,manual);continue}o.end=1;if(S.own[o.to]===S.civ)continue;const t=o.sg?siegeStep(o):'';if(t)news(t,'info');if(manual)opBattle(o,t);else opAuto(o.to,o.n,o.foe,o.ci,o.src)}
   S.ops=S.ops.filter(o=>!o.end)}
 function opAuto(p,k,foe,ci,src){const b={ci:ci||(S.com[0]&&S.com[0].id),src},a=atkPow(k)*spK(src)*(.8+R01()*.4)*comAtk(b),d=(foe||provDef(p))*(fortified(p)?1.12:1)*(.8+R01()*.4),win=a>d,t=comResult({...b,turn:1},win);if(t)note(t);const loss=Math.round(k*(win?Math.min(.5,d/a*.45):.65));garLoss(src,k,loss);opEnd(p,win,loss)}
@@ -111,8 +111,8 @@ function openPanel(p){panel=p;$('panel').hidden=false;renderPanel()}
 function closePanel(){panel=null;MT.run=MT.back=false;MT.sel=MT.tab=null;$('panel').hidden=true;$('panel').innerHTML=''}
 const btn=(a,t,dis,cls='')=>`<button data-a="${a}" class="${cls}" ${dis?'disabled':''}>${t}</button>`;
 function renderPanel(){
-  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog,garr:pGar}[panel];
-  el.innerHTML=`<div class="sheet wide${panel==='map'?' mapw':''}"><div class="in"><button class="x" data-a="close">ปิด</button>${F()}</div></div>`;el.scrollTop=sc;
+  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog,garr:pGar,near:pNear,save:pSave}[panel];
+  el.innerHTML=`<div class="sheet ${panel==='near'?'small':'wide'}${panel==='map'?' mapw':''}"><div class="in"><button class="x" data-a="close">ปิด</button>${F()}</div></div>`;el.scrollTop=sc;
   if(panel==='map')atlasOn();
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const[a,x,y]=b.dataset.a.split(':');PA[a](x,y);if(panel)renderPanel()});
 }
@@ -167,10 +167,10 @@ const newPerson=(role,age,not)=>({n:newName(not),role,age:age??18+R01()*20,mem:[
 function pplTick(dy){S.ppl.forEach((p,i)=>{p.age+=dy;if(p.age>58+R01()*25){const c=newPerson(p.role,16+R01()*10,p.n);c.from=p.n;S.ppl[i]=c;note(`${p.n} ${p.role} จากไปแล้ว ${c.n} ลูกของเขาทำงานแทน`)}})}
 function startRound(){
   const G=S.round<3;S.clock=0;S.done={};S.ration=1;S.env=S.reg==='constit'||S.reg==='parl'||S.reg==='federal'?3:2;
-  S.plan={flood:!G&&R01()<.3,drought:!G&&S.nextDry,raid:null,inc:!G&&R01()<.4?60+R01()*140:0};S.nextDry=S.round>1&&R01()<.14;
+  S.plan={flood:!G&&R01()<hm('wet'),drought:!G&&S.nextDry,raid:null,inc:!G&&R01()<.4?60+R01()*140:0};S.nextDry=S.round>1&&R01()<hm('dry');
   const E=Object.keys(S.nat).filter(n=>S.nat[n].war&&alive(n));
-  if(!G&&E.length&&R01()<(S.nukes?.2:.7)){const n=rnd(E);S.plan.raid={str:Math.max(5,Math.round(S.nat[n].pow*(.22+R01()*.2))),n:NAT[n].n}}
-  else if(!G&&R01()<.13)S.plan.raid={str:Math.round((5+R01()*5)*(1+S.era*.8)),n:portsN()&&coastal(S.home)&&R01()<.5?'โจรสลัด':'โจรชายแดน'};
+  if(!G&&E.length&&R01()<(S.nukes?.2:hm('hit'))){const n=rnd(E);S.plan.raid={str:Math.max(5,Math.round(S.nat[n].pow*(.22+R01()*.2)*(hm('raid')/hm('foe'))*(foeRoad(n)?1.15:1))),n:NAT[n].n}}
+  else if(!G&&R01()<hm('rob'))S.plan.raid={str:Math.round((5+R01()*5)*(1+S.era*.8)*hm('raid')),n:portsN()&&coastal(S.home)&&R01()<.5?'โจรสลัด':'โจรชายแดน'};
 }
 function nextRound(){
   const dy=yearOf(S.round+1)-yearOf(S.round),e0=S.era;S.round++;S.clock=0;S.era=eraOf(S.round)[0];
@@ -178,7 +178,7 @@ function nextRound(){
   S.infl=Math.max(0,S.infl*(.93-Math.min(3,S.cnt.bank||0)*.03));S.stab=Math.min(100,S.stab+2+(S.hap-50)*.08);
   if(!S.corrupt&&S.min.tre.amb-S.min.tre.loy>18&&R01()<.2){S.corrupt=true;S.leak=.2}
   for(const k in S.min)if(R01()<.05){note(`${MIN[k].t} ${S.min[k].n} ลาออกจากตำแหน่ง`);S.min[k]=newMin(k);if(k==='tre')S.corrupt=false}
-  const keep=2500*(1+S.era);if(S.money>keep){const k=(S.money-keep)*.15;S.money-=k;if(k>100)note(`เงินกองในคลังนานเกินไป มีคนเบิกไป ${Math.round(k)} โดยไม่มีใครรู้ว่าใคร`,'bad')}
+  const keep=2500*(1+S.era)*hm('keep');if(S.money>keep){const k=(S.money-keep)*hm('rot');S.money-=k;if(k>100)note(`เงินกองในคลังนานเกินไป มีคนเบิกไป ${Math.round(k)} โดยไม่มีใครรู้ว่าใคร`,'bad')}
   worldTick();rulerTick(dy);pplTick(dy);regimeTick();
   S.queue=S.queue.filter(q=>{if(q.r>S.round)return true;const a=snapW(q.n);applyE(q.e,q);S.evq.push({k:'info',t:'เรื่องเก่าที่ย้อนกลับมา',s:q.t,n:q.n,pic:'shadow',src:q.src||null,fx:diffW(a,q.n)});return false});
   dueEvents();

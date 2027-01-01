@@ -14,6 +14,7 @@
 <body>
 <canvas id="view" aria-label="แผนที่เมือง"></canvas>
 <div id="names"></div>
+<div id="near" hidden></div>
 
 <header id="top">
   <div class="stat"><b id="sMoney"></b><span>เงิน<i id="sInc"></i></span></div>
@@ -26,7 +27,7 @@
   <div class="stat"><b id="sHap"></b><span>ความสุข</span></div>
   <div class="stat opt"><b id="sArmy"></b><span>ทหาร<i> (กำลังป้องกัน)</i></span></div>
   <div class="stat" title="ถ้าถึง 0 คุณจะเสียอำนาจ"><b id="sStab"></b><span><i>ความ</i>มั่นคง</span></div>
-  <nav id="menu"><button data-p="map">แผนที่<i>เอเชีย</i></button><button data-p="tech">เทคโน<i>โลยี</i></button><button data-p="gov"><i>การ</i>ปกครอง</button><button data-p="fam">ราชวงศ์</button><button data-p="bank">คลัง</button><button data-p="log">บันทึก</button><button data-p="snd">เสียง</button><button id="mNew">เกมใหม่</button><button id="mCall">เปิดประชุมเลย</button><button id="mFull">เล่นเต็มจอ</button></nav>
+  <nav id="menu"><button data-p="save" class="sv">เซฟเกม</button><button data-p="map">แผนที่<i>เอเชีย</i></button><button data-p="tech">เทคโน<i>โลยี</i></button><button data-p="gov"><i>การ</i>ปกครอง</button><button data-p="fam">ราชวงศ์</button><button data-p="bank">คลัง</button><button data-p="log">ประวัติ</button><button data-p="snd">เสียง</button><button id="mNew">เกมใหม่</button><button id="mCall">เปิดประชุมเลย</button><button id="mFull">เล่นเต็มจอ</button></nav>
 </header>
 
 <div id="clock">
@@ -74,6 +75,8 @@
 <script src="steward.js"></script>
 <script src="story.js"></script>
 <script src="garrison.js"></script>
+<script src="region.js"></script>
+<script src="mode.js"></script>
 <script src="sound.js"></script>
 <script src="songs.js"></script>
 <script src="game.js"></script>
