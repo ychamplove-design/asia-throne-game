@@ -3,7 +3,7 @@
 const VK=3,FVW=FH*VK,VS=54,VH=FW*VK+VS,VC=CS*VK;
 const shade=(h,k)=>{const n=parseInt(h.slice(1),16);return'#'+[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*k))).toString(16).padStart(2,'0')).join('')};
 const FSPR={};
-const SZ={inf:[28,30],bow:[28,30],cav:[42,36],gun:[36,28],gal:[44,36],arc:[44,42],fire:[32,32],city:[34,34],dead:[24,12],debris:[22,10]};
+const SZ={ele:[50,46],inf:[28,30],bow:[28,30],cav:[42,36],gun:[36,28],gal:[44,36],arc:[44,42],fire:[32,32],city:[34,34],dead:[24,12],debris:[22,10]};
 const styleOf=n=>NAT[n]&&NAT[n].biome||'temperate';
 function headArt(P,x,y,col,e,st){ // หัวกว้าง 8 สูงราว 11  x,y = มุมซ้ายบนของหมวก
   const skin='#e6b88a',sd='#c98f62',hair='#2a1a14',D=shade(col,.62),H=shade(col,1.35);
@@ -36,6 +36,13 @@ function art(g,t,col,f,e,st){ // หันขวาเสมอ พื้นอ�
     P(col,11,20-b,15,9);P(D,11,20-b,3,9);P(gold,11,28-b,15,1,11,20-b,15,1);P(H,18,23-b,3,3);P('#4a2a18',14,18-b,9,3);
     P('#5d4632',18,20-b,4,6);P('#24170f',19,25-b,4,2);bodyArt(P,14,10-b,col,e,st);headArt(P,15,1,col,e,st);
     if(e<3){if(f===2){P(wood,20,14,17,2);P(steel,36,13,5,3);P('#d2463a',34,13,2,4)}else{P(wood,26,2,2,19);P(steel,25,0,4,3);P(col,28,3,6,4);P(H,28,3,6,1)}}else{P('#2f3036',22,13-b,13,2);P(wood,20,14-b,6,3)}}
+  else if(t==='ele'){const k='#84888f',kd='#5c6068',kh='#a7abb1',b=f===1?1:0;
+    P(kd,...(f===1?[9,34,7,9,17,35,6,9,28,34,7,9,35,35,6,8]:[9,34,7,10,17,34,6,10,27,34,7,10,34,34,6,10]));P('#e9e2d0',...(f===1?[9,42,7,1,28,42,7,1]:[9,43,7,1,27,43,7,1]));
+    P(k,7,19-b,31,17,9,17-b,27,3);P(kh,11,17-b,23,2);P(kd,7,32-b,31,4);P(kd,4,20-b,3,3,3,23-b,2,10);
+    P(k,34,13-b,11,14,36,11-b,8,3);P(kh,37,11-b,6,2);P(kd,33,15-b,5,11);P(k,34,15-b,3,9);P('#1f1510',41,17-b,2,2);
+    if(f===2){P(k,44,20,5,4,47,12,3,10);P(kh,47,12,1,9)}else{P(k,43,22-b,4,14,44,35-b,5,3);P(kh,45,23-b,1,12)}P('#f7f0dc',42,26-b,7,2,47,24-b,2,2);
+    P(gold,36,10-b,8,2,39,8-b,2,2);P(col,12,18-b,18,12);P(D,12,27-b,18,3);P(gold,12,29-b,18,1,12,18-b,18,1);P(H,19,21-b,4,4);P(gold,20,22-b,2,2);
+    P('#5b3a22',13,11-b,15,7);P(wl,13,11-b,15,1,13,14-b,15,1);P(D,16,3-b,7,8);P(col,18,4-b,5,7);P(skin,18,0,5,4);P('#2a1a14',17,0,2,3);P(gold,17,0,6,1);P(wood,26,1,2,14);P(steel,25,0,4,3);P(col,29,2,7,4);P(gold,29,5,7,1)}
   else if(t==='gun'){
     if(e<1){P(wood,3,22,30,3);P(wl,3,22,30,1);P('#5b3a22',5,23,6,5,25,23,6,5);P(wl,7,25,2,2,27,25,2,2);P(wood,9,9,3,14,23,9,3,14,9,9,17,3);P('#5b3a22',12,14,11,2);if(f===2){P(wood,16,1,3,14);P('#8b867c',14,0,7,5);P('#b7b2a6',15,0,3,2)}else{P(wood,2,13,16,3);P('#8b867c',0,8,7,6);P('#b7b2a6',1,9,3,2)}P(col,24,3,1,6,25,3,7,4)}
     else{P('#33343b',9,11,24,7);P('#5b5d67',9,11,24,2);P('#1f2025',31,10,3,9,12,11,2,7,20,11,2,7);P(wood,1,19,16,3);P(wl,1,19,16,1);P('#4a2f1d',11,15,12,13);P(wl,13,17,8,9);P('#4a2f1d',16,15,2,13,11,20,12,2);P(gold,16,20,2,2);if(f===2){P('#ffd24a',33,9,3,11);P('#fff4d0',33,12,2,5)}}}
@@ -104,14 +111,15 @@ function fieldBg(b){ // พื้นสนาม วาดครั้งเด�
 const LINEUP=[[0,10],[-14,10],[14,10],[0,-9],[-14,-9],[14,-9]];
 function troopSprites(b,u,now,out){
   const X=vx(u.y),Y=vy(u.x)+11,col=u.s?'#c93a31':'#2f78c8',st=u.s?styleOf(b.nat):styleOf(S.civ),q=clampN(u.str/u.max,0,1),fight=u.eng&&!u.fl,mv=u.mo>0||u.fl,fx=-Math.sin(u.a),fy=Math.cos(u.a),L=fx<-.12?true:fx>.12?false:!!u.s,sp=u.fl?1.5:1;
-  const big=u.t==='cav',N=b.sea?Math.ceil(q*3):u.t==='gun'?Math.ceil(q*3):big?Math.ceil(q*4):Math.max(1,Math.ceil(q*6));
-  for(let i=0;i<N;i++){const s=b.sea?[[-14,-9],[2,9],[17,-9]][i]:big?[[-11,13],[11,13],[-11,-15],[11,-15]][i]:u.t==='gun'?[[0,6],[-12,-11],[12,-11]][i]:LINEUP[i];
+  const el=ab(u)==='ele'&&S.era<3,big=u.t==='cav',N=b.sea?Math.ceil(q*3):u.t==='gun'?Math.ceil(q*3):el?Math.ceil(q*3):big?Math.ceil(q*4):Math.max(1,Math.ceil(q*6));
+  for(let i=0;i<N;i++){const s=b.sea?[[-14,-9],[2,9],[17,-9]][i]:el?[[0,13],[-14,-13],[14,-13]][i]:big?[[-11,13],[11,13],[-11,-15],[11,-15]][i]:u.t==='gun'?[[0,6],[-12,-11],[12,-11]][i]:LINEUP[i];
     const j=((u.id*7+i*13)%5-2)*.8,lat=s[0]*sp+j,dep=s[1]*sp+(fight?Math.sin(now/120+i*2.3+u.id)*3:0),x=b.sea?X+s[1]*1.6:X+fx*dep-fy*lat,y=Y+(b.sea?s[0]:fy*dep+fx*lat);
-    const t=u.t==='gun'&&i?'bow':u.t,ph=(now/170+i*1.7+u.id|0);let f=fight?(ph%3===0?2:0):mv?ph%2:0;if(b.sea)f=(now/260+i|0)%2;else if(t==='gun'&&!i)f=fight||u.sh>0?2:0;
+    const t=el?'ele':u.t==='gun'&&i?'bow':u.t,ph=(now/170+i*1.7+u.id|0);let f=fight?(ph%3===0?2:0):mv?ph%2:0;if(b.sea)f=(now/260+i|0)%2;else if(t==='gun'&&!i)f=fight||u.sh>0?2:0;
     out.push([y,()=>{if(b.sea){PX(g0,x-20,y-1,'#ffffff55',40,2);PX(g0,x-16,y+1,'#ffffff2a',32,1);for(let w=1;w<4;w++)PX(g0,L?x+18+w*5:x-22-w*5,y-1+(w%2),'#ffffff40',4,1)}else{g0.fillStyle='#00000038';g0.beginPath();g0.ellipse(x+1,y-1,big?16:8,big?4:2.6,0,0,7);g0.fill()}stamp(g0,t,col,f,x,y+(b.sea?Math.sin(now/420+x)*1.4:0),L,1,st)}])}}
 let g0=null;
 function troopTag(g,b,u,now,on){const X=vx(u.y)|0,Y=vy(u.x)|0,col=u.s?'#c93a31':'#2f78c8',q=clampN(u.str/u.max,0,1),ty=Y-(b.sea?40:u.t==='cav'?40:32),t=u.fl?'!':u.last?'★':u.s?'':u.id;
   if(!u.s||u.fl||u.last){const w=Math.sin(now/200+u.id);PX(g,X-1,ty-1,'#1e130e',2,17);PX(g,X,ty-2,'#e9b949',2,2);PX(g,X+1,ty,'#1e130e',17,13);PX(g,X+2,ty+1,u.fl?'#f4f1e6':on?'#f0a92c':col,14,11);PX(g,X+16,ty+3+w,'#1e130e',3,7);PX(g,X+16,ty+4+w,u.fl?'#d5d0c0':shade(col,.75),2,5);g.fillStyle=u.fl?'#444':'#fff';g.font='bold 10px sans-serif';g.textAlign='center';g.fillText(t,X+9,ty+10)}
+  if(u.sp){PX(g,X-9,ty+1,'#1e130e',8,8);PX(g,X-8,ty+2,'#f0c35a',6,6);PX(g,X-6,ty+4,u.s?'#c93a31':'#2f78c8',2,2)}
   g.fillStyle='#1e130ed8';g.beginPath();g.roundRect(X-19,Y+27,38,7,3);g.fill();PX(g,X-17,Y+28,q>.5?'#8fdc8a':q>.25?'#ffc94f':'#ff7a5c',Math.round(34*q),3);PX(g,X-17,Y+32,u.m>30?'#7cc4ff':'#ffd24a',Math.round(34*clampN(u.m/100,0,1)),1)}
 function drawBattle(now){
   const b=S.battle,cv=$('bcv');if(!b||!cv){BT.raf=0;return}const raw=Math.min(.18,(now-(BT.last||now))/1000),cut3=Math.ceil(raw/.06)||1,dt0=raw/cut3;BT.last=now;

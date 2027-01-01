@@ -3,7 +3,7 @@ const TBON={food:[{farm:1.5},'นาได้ข้าวเพิ่มคร�
 const atHome=()=>!S.at||S.at===S.home,resOf=p=>p===S.home?'':PROV[p][4];
 const styleNow=()=>atHome()?NAT[S.civ].style:(NAT[PROV[S.at][3]]||{}).style||NAT[S.civ].style;
 const bioNow=()=>atHome()?NAT[S.civ].biome:LANDF[S.at][1];
-const resB=t=>{const r=resOf(S.at||S.home);return r&&TBON[r][0][t]||1};
+const resB=t=>{const r=resOf(S.at||S.home);return(r&&TBON[r][0][t]||1)*lordK(S.at||S.home,t)};
 const built=p=>p===(S.at||S.home)||!!(S.towns&&S.towns[p]);
 const parkedP=()=>Object.keys(S.towns||{}).filter(p=>p!==S.at&&S.own[p]===S.civ),parked=()=>parkedP().map(p=>S.towns[p]);
 const tsum=k=>parked().reduce((a,t)=>a+(t.sm[k]||0),0),tcnt=k=>parked().reduce((a,t)=>a+(t.sm.cnt[k]||0),0);
@@ -13,7 +13,7 @@ const foodL=l=>l.reduce((a,b)=>a+(store(b)?b.stock:0),0),foodCap=l=>l.reduce((a,
 const townName=p=>p===S.home?`เมืองหลวง ${PROV[p][0]}`:PROV[p][0];
 const townsN=()=>provs(S.civ).filter(p=>p!==S.home&&built(p)).length;
 const townCost=()=>Math.round((350+250*townsN())*(1+S.era*.6)),townWood=80;
-const taxOf=(p,n)=>(Math.min(n,100)*.022+Math.max(0,n-100)*.008)*(p===S.home?1:.8*(resOf(p)==='trade'?1.4:1)*occInc(p));
+const taxOf=(p,n)=>(Math.min(n,100)*.022+Math.max(0,n-100)*.008)*(p===S.home?1:.8*(resOf(p)==='trade'?1.4:1)*occInc(p))*lordK(p,'tax');
 const taxAll=()=>taxOf(S.at||S.home,popNow())+parkedP().reduce((a,p)=>a+taxOf(p,popT(S.towns[p])),0);
 const goldHere=()=>resOf(S.at||S.home)==='gold'?S.b.reduce((a,b)=>a+(b.type==='mine'&&b.on?b.eff*.35:0),0):0;
 const upkeep=()=>S.b.reduce((a,b)=>a+(b.type==='house'||b.own?0:B[b.type].deco?.003:Math.max(.012,(B[b.type].$||0)*.0002)),0);
@@ -51,7 +51,7 @@ function foundTown(p){
   const f=S.era+(S.pb[p]&&S.pb[p].dev?2:0);if(f)S.free.house=(S.free.house||0)+f;
   townReady(p);buildTools();sfx('build');note(`เริ่มสร้าง${PROV[p][0]}แล้ว ที่นี่เป็น${landTxt(p)[0]} ${TBON[resOf(p)][1]}`,'good');return true}
 // เสียดินแดน: ถ้ากำลังอยู่ที่นั่นต้องกลับเมืองหลวงก่อน เมืองที่สร้างไว้ยังอยู่ เผื่อยึดคืน
-function loseTown(p){if(!S.towns||p===S.home)return;if(S.at===p){enterTown(S.home,true);note(`คุณถอยจาก${PROV[p][0]}กลับเมืองหลวง`,'bad')}}
+function loseTown(p){if(!S.towns||p===S.home)return;garLost(p);if(S.at===p){enterTown(S.home,true);note(`คุณถอยจาก${PROV[p][0]}กลับเมืองหลวง`,'bad')}}
 function regainTown(p){const t=S.towns&&S.towns[p];if(!t)return;for(const b of t.b)b.pop=Math.floor(b.pop*.6);t.homeless=0;note(`เมืองที่คุณเคยสร้างไว้ที่${PROV[p][0]}ยังอยู่ แต่คนหายไปเกือบครึ่ง`)}
 function homeAgain(why){if(atHome())return;if(enterTown(S.home,true)&&why)note(why,'bad')}
 const foodNet=t=>(S.dryNow?t.sm.fd:t.sm.food)*Math.max(.2,1+M('food'))*(1-S.leak)-popT(t)*.02*S.ration;
@@ -79,10 +79,10 @@ const poorTown=()=>S.money<townCost()||S.wood<townWood,priceTown=()=>`${townCost
 function pCity(){
   const P=provs(S.civ).sort((a,b)=>(b===S.home)-(a===S.home)),on=P.filter(built),off=P.filter(p=>!built(p)&&!(S.pb[p]&&S.pb[p].dead));
   const row=p=>{const cur=p===S.at,t=S.towns[p],l=cur?S.b:t.b,n=cur?popNow():popT(t),f=cur?null:foodNet(t),cap=cur?crowdCap():townCap(t);
-    return`<div class="${cur?'cur':''}">${miniImg(p)}<h3>${townName(p)}</h3><p>คน ${n} จากที่รับได้ ${cap} · ข้าว ${Math.round(foodL(l))}${f===null?'':` <span class="${f<0?'r':'g'}">(${f<0?'ลดลง':'เพิ่มขึ้น'} ${Math.abs(Math.round(f*60))} ต่อนาที)</span>`}</p><p class="d">${townInfo(p)}</p>${cur?'<p class="g">คุณอยู่ที่นี่</p>'+(S.lv?'':`<p class="d">${reAsk?`อาคารทั้งหมดในเมืองนี้จะถูกรื้อ แล้วเริ่มวางใหม่ คืนเงิน ${relandCost().m} ไม้ ${relandCost().w} เหล็ก ${relandCost().i} คนอยู่ครบ ย้อนกลับไม่ได้`:`ที่นี่เปลี่ยนเป็น${landTxt(p)[0]}ได้ โดยเริ่มวางเมืองใหม่`}</p><div class="acts">${btn('reland',reAsk?'ยืนยัน รื้อแล้วเริ่มใหม่':'เปลี่ยนเป็นภูมิประเทศจริง')}</div>`):`<div class="acts">${btn('town:'+p,'เข้าเมืองนี้',0,'go')}${btn('riceTo:'+p,'ส่งข้าวไป 100')}${btn('riceFrom:'+p,'ขอข้าวมา 100')}</div>`}</div>`};
+    return`<div class="${cur?'cur':''}">${miniImg(p)}<h3>${townName(p)}</h3><p>คน ${n} จากที่รับได้ ${cap} · ข้าว ${Math.round(foodL(l))}${f===null?'':` <span class="${f<0?'r':'g'}">(${f<0?'ลดลง':'เพิ่มขึ้น'} ${Math.abs(Math.round(f*60))} ต่อนาที)</span>`}</p><p class="d">${townInfo(p)}</p>${garLine(p)}${btn('garr:'+p,p===S.home?'แม่ทัพและทหารถิ่น':'เจ้าเมืองและทหาร')}${cur?'<p class="g">คุณอยู่ที่นี่</p>'+(S.lv?'':`<p class="d">${reAsk?`อาคารทั้งหมดในเมืองนี้จะถูกรื้อ แล้วเริ่มวางใหม่ คืนเงิน ${relandCost().m} ไม้ ${relandCost().w} เหล็ก ${relandCost().i} คนอยู่ครบ ย้อนกลับไม่ได้`:`ที่นี่เปลี่ยนเป็น${landTxt(p)[0]}ได้ โดยเริ่มวางเมืองใหม่`}</p><div class="acts">${btn('reland',reAsk?'ยืนยัน รื้อแล้วเริ่มใหม่':'เปลี่ยนเป็นภูมิประเทศจริง')}</div>`):`<div class="acts">${btn('town:'+p,'เข้าเมืองนี้',0,'go')}${btn('riceTo:'+p,'ส่งข้าวไป 100')}${btn('riceFrom:'+p,'ขอข้าวมา 100')}</div>`}</div>`};
   return`<h2>เมืองของคุณ</h2><p>เงิน ไม้ เหล็ก และสินค้าใช้คลังเดียวกันทุกเมือง ส่วนข้าวเก็บแยกเมือง เมืองที่คุณไม่ได้อยู่จะทำงานต่อเอง ถ้าฉางเต็มจะส่งข้าวที่เหลือไปเมืองที่ขาด</p><div class="regs">${on.map(row).join('')}</div>
   <h3>ดินแดนที่ยังไม่ได้สร้าง</h3>${off.length?`<p class="d">ค่าเริ่มสร้าง ${priceTown()} ยิ่งมีหลายเมืองยิ่งแพง</p><div class="regs">${off.map(p=>`<div>${miniImg(p)}<h3>${PROV[p][0]}</h3><p class="d">${townInfo(p)}</p><div class="acts">${btn('town:'+p,'เข้าไปสร้างเมือง',poorTown())}</div></div>`).join('')}</div>`:'<p class="d">ยังไม่มี ยึดเมืองบนแผนที่เอเชียก่อน แล้วเข้าไปสร้างได้ที่นี่</p>'}`}
-function townUI(){const e=$('town'),n=provs(S.civ).length;e.hidden=n<2;if(n<2)return;const t=`เมือง: ${PROV[S.at][0]}`;if(e.textContent!==t)e.textContent=t}
+function townUI(){const e=$('town'),n=provs(S.civ).length;e.hidden=n<2&&!S.cnt.barracks;if(e.hidden)return;const t=`เมือง: ${PROV[S.at][0]}`;if(e.textContent!==t)e.textContent=t}
 // เซฟเก่ามีเมืองเดียว และรหัสเซฟจากคนอื่นอาจผิดรูป
 function fixTowns(){
   if(!S.towns||typeof S.towns!=='object'||Array.isArray(S.towns))S.towns={};

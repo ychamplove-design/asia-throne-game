@@ -17,11 +17,11 @@ function meet(o,manual){ // true = ยังเดินอยู่หรือ
 const guardPow=n=>n*(1+M('def')+M('atk')*.5+S.exp)*(1+S.era*.2);
 function midBattle(o){
   const q=along(opWay(o),opF(o)),lon=WX+q.x/TX*DEG,lat=WY-q.y/TX*DEG,r=o.vs?S.plan.raid:null,own=S.own[o.to],nat=r?Object.keys(S.nat).find(k=>NAT[k].n===r.n)||null:S.nat[own]?own:null;
-  const b=mkBattle(r?'raid':'op',{...(o.fleet?{sea:1,sh:S.nav||0}:{}),n:o.n,me:o.fleet?shipPow(S.nav||0):r?guardPow(o.n):atkPow(o.n),foe:r?r.str:o.ef.n,nat,fn:r?r.n:NAT[own].n,to:r?null:o.to,land:o.fleet?S.home:nearProv(lon,lat)});
+  const b=mkBattle(r?'raid':'op',{...(o.fleet?{sea:1,sh:S.nav||0}:{}),n:o.n,src:o.src,me:o.fleet?shipPow(S.nav||0):(r?guardPow(o.n):atkPow(o.n))*spK(o.src),foe:r?r.str:o.ef.n,nat,fn:r?r.n:NAT[own].n,to:r?null:o.to,land:o.fleet?S.home:nearProv(lon,lat)});
   b.mid=1;b.op={...o};delete b.op.end;if(o.ci!==undefined)b.ci=o.ci;return b}
 function midAuto(b){const a=b.me0*(.8+R01()*.4)*comAtk(b),d=b.foe0*(.8+R01()*.4),win=a>d,k=win?Math.min(.5,d/a*.45):.65,sunk=b.sea?Math.min(S.nav||0,Math.round(b.sh*k)):0;S.nav=(S.nav||0)-sunk;const t=comResult({...b,turn:1},win);if(t)note(t);midEnd(b,win,b.sea?0:Math.round(b.n*k),false,win?0:1-Math.min(.5,a/d*.4))}
 function midEnd(b,win,loss,no,f){ // f = สัดส่วนกำลังศัตรูที่เหลือ
-  const o=b.op,n=o.n-loss,at=PROV[b.land][0],F=S.nat[b.nat];if(!no){killPop(loss);S.exp=Math.min(.3,S.exp+.012);if(F)F.pow*=win?.88:.95}
+  const o=b.op,n=o.n-loss,at=PROV[b.land][0],F=S.nat[b.nat];if(!no){killPop(loss);garLoss(o.src,o.n,loss);S.exp=Math.min(.3,S.exp+.012);if(F)F.pow*=win?.88:.95}
   const home=()=>{if(n>0||o.fleet)S.ops.push(goHome(o,n))};
   if(o.vs){const r=S.plan.raid;home();
     if(win){S.plan.raid=null;S.done.raid=1;pow(1,4);S.stab=Math.min(100,S.stab+4);mood(2);news(`คุณสกัด${b.fn}ได้${b.sea?'กลางทะเล':`กลางทางใกล้${at}`} ${b.sea?'กองเรือ':`เสียทหาร ${loss} หมวด ทัพ`}กำลังกลับบ้าน`,'good')}
@@ -35,4 +35,4 @@ const fieldOdds=w=>Math.min(.9,warOdds(w)+.2),cityOdds=w=>w.fw==='b'?0:w.fw==='a
 function warFields(){if(S.clock/ROUND<.55)return;for(const w of S.wars){if(w.st||w.fw||w.left<=0||!alive(w.a)||!alive(w.b))continue;aimWar(w);if(!w.p)continue;w.fw=R01()<fieldOdds(w)?'a':'b';news(w.fw==='a'?`${NAT[w.a].n}ชนะกลางทุ่ง กำลังเข้าล้อม${PROV[w.p][0]}`:`${NAT[w.b].n}ตีทัพ${NAT[w.a].n}แตกกลางทุ่ง`)}}
 const raidOn=()=>{const r=S.plan&&S.plan.raid;return r&&S.done&&S.done.warn&&!S.done.raid?r:null},guarding=()=>S.ops.some(o=>o.vs&&!o.back);
 const guardCost=n=>Math.round(n*3*(1+S.era*.5));
-PA.guard=f=>{const r=raidOn();if(!r||guarding())return;const from=raidFrom(r),sea=!r.land&&seaRaid(r),n=sea?0:Math.floor(homeSol()*f),c=guardCost(n);if(sea?!S.nav||fleetOut():n<1||S.money<c)return;S.money-=c;S.ops.push({to:nearProv(from[0],from[1]),n,t:0,dur:50,sea:sea?1:0,fleet:sea?1:0,vs:1,tx:from});news(sea?`กองเรือ ${S.nav} ลำออกไปสกัด${r.n}`:`ทัพ ${n} หมวดออกไปสกัด${r.n}กลางทาง`);MT.run=true;if(!S.speed)S.speed=1;save()};
+PA.guard=f=>{const r=raidOn();if(!r||guarding())return;const from=raidFrom(r),sea=!r.land&&seaRaid(r),n=sea?0:Math.floor(sendN()*f),c=guardCost(n);if(sea?!S.nav||fleetOut():n<1||S.money<c)return;S.money-=c;S.ops.push({to:nearProv(from[0],from[1]),n,src:takeSrc(n),t:0,dur:50,sea:sea?1:0,fleet:sea?1:0,vs:1,tx:from});news(sea?`กองเรือ ${S.nav} ลำออกไปสกัด${r.n}`:`ทัพ ${n} หมวดออกไปสกัด${r.n}กลางทาง`);MT.run=true;if(!S.speed)S.speed=1;save()};

@@ -17,7 +17,7 @@ function seaRaid(p){if(!portsN()||!coastal(S.home))return false;if(/เรือ
 // ทัพที่ไปทางเรือมาถึงน่านน้ำ: ต้องชนะกองเรือก่อนจึงขึ้นฝั่ง
 function seaArrive(o,manual){
   if(S.own[o.to]===S.civ){o.end=1;return}const n=S.own[o.to];
-  const b=mkBattle('op',{sea:1,n:o.n,sh:S.nav||0,me:seaMe(o.n),foe:navFoe(o.to)*(.9+R01()*.2),to:o.to,nat:S.nat[n]?n:null,fn:n==='free'?'ชาวเกาะ':NAT[n].n,land:o.to});if(o.ci!==undefined)b.ci=o.ci;
+  const b=mkBattle('op',{sea:1,n:o.n,src:o.src,sh:S.nav||0,me:seaMe(o.n),foe:navFoe(o.to)*(.9+R01()*.2),to:o.to,nat:S.nat[n]?n:null,fn:n==='free'?'ชาวเกาะ':NAT[n].n,land:o.to});if(o.ci!==undefined)b.ci=o.ci;
   o.end=1;if(manual)S.battle=b;else seaAuto(b)}
 function seaAuto(b){const a=b.me0*(.8+R01()*.4)*comAtk(b),d=b.foe0*(.8+R01()*.4),win=a>d,k=win?Math.min(.5,d/a*.45):.7,sunk=Math.min(S.nav||0,Math.round(b.sh*k));S.nav=(S.nav||0)-sunk;const t=comResult({...b,turn:1},win);if(t)note(t);
   if(b.kind==='op')return seaEnd(b,win,Math.round(b.n*k*(win?.25:.45)),false,sunk);
@@ -25,8 +25,8 @@ function seaAuto(b){const a=b.me0*(.8+R01()*.4)*comAtk(b),d=b.foe0*(.8+R01()*.4)
   else{const left=Math.max(1,Math.round(b.foe0*(1-Math.min(.5,a/d*.4))));for(const w of S.walk)if(w.kind==='raid'&&w.str)w.str=left;note(`กองเรือแพ้ เสียเรือ ${sunk} ลำ ผู้บุกรุกเหลือกำลัง ${left} และขึ้นฝั่งแล้ว`,'bad');raidBattle({n:b.fn,str:left,land:1})}}
 function seaAutoRaid(p,nat){seaAuto({kind:'raid',sh:S.nav,me0:shipPow(S.nav),foe0:p.str,nat,fn:p.n,n:0,ci:S.com[0]&&S.com[0].id})}
 function seaEnd(b,win,loss,no,sunk){
-  if(no)return note('กองเรือหันหัวกลับโดยไม่ได้รบ');killPop(loss);S.exp=Math.min(.3,S.exp+.01);const F=S.nat[b.nat],k=sunk??(b.res?b.res.sunk:0);if(F)F.pow*=win?.93:.97;
-  if(win){const n=b.n-loss;if(n>0)S.ops.push({to:b.to,n,t:0,dur:6,ci:b.ci,ld:1});news(`กองเรือของคุณชนะหน้า${PROV[b.to][0]} เสียเรือ ${k} ลำ ทัพกำลังขึ้นฝั่ง`,'good');mood(1)}
+  if(no)return note('กองเรือหันหัวกลับโดยไม่ได้รบ');killPop(loss);garLoss(b.src,b.n,loss);S.exp=Math.min(.3,S.exp+.01);const F=S.nat[b.nat],k=sunk??(b.res?b.res.sunk:0);if(F)F.pow*=win?.93:.97;
+  if(win){const n=b.n-loss;if(n>0)S.ops.push({to:b.to,n,src:b.src,t:0,dur:6,ci:b.ci,ld:1});news(`กองเรือของคุณชนะหน้า${PROV[b.to][0]} เสียเรือ ${k} ลำ ทัพกำลังขึ้นฝั่ง`,'good');mood(1)}
   else{mood(-3);S.stab-=2;news(`กองเรือแพ้หน้า${PROV[b.to][0]} เสียเรือ ${k} ลำ ทัพต้องหันกลับ`,'bad')}}
 function pNavy(){const c=shipCost(),cap=shipCap(),n=S.nav||0,poor=S.money<c.m||S.wood<c.w||S.iron<c.i;
   return`<h3>กองเรือ</h3><p>เรือรบ <b>${n}</b> จาก ${cap} ลำ · กำลัง ${Math.round(shipPow(n))}${fleetOut()?' · <b class="r">ออกทะเลอยู่ เมืองไม่มีเรือเฝ้า</b>':''}</p><div class="acts">${btn('ship:1',`ต่อเรือรบ 1 ลำ (${c.m} ไม้${c.w}${c.i?` เหล็ก${c.i}`:''})`,poor||n>=cap)}${btn('ship:-1','ปลดเรือ 1 ลำ',!n||fleetOut())}</div><p class="d">${cap?'ท่าเรือที่มีคนทำงานรับเรือได้แห่งละ 6 ลำ เรือสกัดผู้บุกรุกทางทะเลและคุ้มกันทัพที่ข้ามทะเล ถ้าเรือออกไปรบ เมืองจะไม่มีเรือเฝ้า':'ต้องมีท่าเรือที่มีคนทำงานก่อน'}</p>`}

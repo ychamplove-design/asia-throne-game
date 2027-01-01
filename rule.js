@@ -10,7 +10,7 @@ sprite('pave',2,6,({P})=>{P(.6,0,0,.8,2,2,'stone');P(0,.6,0,2,.8,2,'stone')});
 const isZ=t=>!!(t&&t!=='x'&&B[t].zone),ZC=['','#7fd07a','#6fb6ea','#f0cf5a'];
 function fixS(){ // เติมค่าของระบบใหม่ให้เซฟเก่า
   const e=()=>Array(N*N).fill(0);if(!Array.isArray(S.Z)||S.Z.length!==N*N)S.Z=e();if(!Array.isArray(S.P)||S.P.length!==N*N)S.P=e();
-  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();fixAu();fixStory();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
+  if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();fixAu();fixStory();fixGar();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
 function zoneRect(t,a,b){const z=B[t].zone,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),r=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=I(x,y);if(S.T[k]!==1&&S.T[k]!==4)r.push(k)}return{r,off:S.Z[I(a.x,a.y)]===z}}
 function paintZone(t,a,b){const{r,off}=zoneRect(t,a,b);for(const k of r)if(off){if(S.Z[k]===B[t].zone)S.Z[k]=0}else S.Z[k]=B[t].zone;drawGround()}
 // ความต้องการของเมือง 0 พอแล้ว 1 มีบ้าง 2 สูง และสิ่งที่ชาวเมืองจะสร้าง
@@ -104,11 +104,13 @@ function setEd(k){if(!edLeft())return;const on=S.ed.includes(k);if(!on&&S.ed.len
 
 // ---------- แม่ทัพ ----------
 const GT={bold:['กล้าบ้าบิ่น','ตีแรงขึ้น 12% แต่ทหารบาดเจ็บง่ายขึ้น'],care:['รอบคอบ','ทหารเสียหายน้อยลง 12%'],sly:['เจ้าเล่ห์','เห็นทัพและแผนศัตรูโดยไม่ต้องจ่าย'],siege:['นักล้อมเมือง','พังประตูและล้อมเมืองได้ผลเร็วกว่า'],love:['ทหารรัก','ขวัญทหาร +15 แต่ถ้าน้อยใจ ทหารจะเข้าข้างเขา']};
-function newCom(){let n=newName();for(let i=0;i<9&&(S.com||[]).some(c=>c.n===n);i++)n=newName();return{id:'g'+(S.cid=(S.cid||0)+1),n,tr:rnd(Object.keys(GT)),age:28+Math.random()*16,lv:1,xp:0,w:0,loy:55+Math.random()*20}}
+function newCom(){const n=freshName();return{id:'g'+(S.cid=(S.cid||0)+1),n,tr:rnd(Object.keys(GT)),age:28+Math.random()*16,lv:1,xp:0,w:0,loy:55+Math.random()*20}}
 const comCost=()=>110*(1+S.era),rulerOK=()=>!REG[S.reg].rep&&S.ruler.age>=16&&!S.ruler.sick;
-const comOf=b=>b.ci==='r'?{n:S.ruler.n,tr:'',lv:2,r:1}:(S.com||[]).find(c=>c.id===b.ci)||null;
+const comOf=b=>b.ci==='r'?{n:S.ruler.n,tr:'',lv:2,r:1}:allCom().find(c=>c.id===b.ci)||null;
+// แม่ทัพที่เลือกได้ในศึกนี้: แม่ทัพหลวง และแม่ทัพประจำเมืองที่ส่งทหารมา
+const comsFor=b=>[...Object.keys(b.src||{}).filter(p=>S.gar[p]).map(p=>S.gar[p].c),...(b.gar?[]:S.com)];
 const comTx=c=>c?`${c.n}${c.r?' (คุณเอง)':` ${GT[c.tr][0]} ฝีมือ ${c.lv}`}`:'ไม่มีแม่ทัพ';
-const comAtk=b=>{const c=comOf(b);return c?1+c.lv*.025+(c.tr==='bold'?.12:0)+(c.r?.05:0):.95},comDef=b=>{const c=comOf(b);return c?(c.tr==='care'?.88:c.tr==='bold'?1.08:1):1};
+const comAtk=b=>{const c=comOf(b);return c?1+c.lv*.025+(c.tr==='bold'?.12:0)+(c.r?.05:0)+(c.at&&b.src&&b.src[c.at]?.05:0):.95},comDef=b=>{const c=comOf(b);return c?(c.tr==='care'?.88:c.tr==='bold'?1.08:1):1};
 // ขวัญทหารขึ้นกับเมืองที่เขาจากมา
 const morale0=b=>{const c=comOf(b);return Math.round(Math.max(25,Math.min(100,45+S.hap*.15+S.stab*.1+S.exp*40+[-12,0,10][bd(0)]+(b.kind==='raid'?8:0)+(c?c.lv*2+(c.tr==='love'?15:0)+(c.r?18:0):-8))))};
 function readyCom(b){const m=morale0(b),c=comOf(b);for(const u of b.u)u.m=u.s?b.fm||(b.walls?62:66):m;b.m0=m;if(c&&c.tr==='sly')b.scout=true;b.rally=c?1:0}
@@ -116,7 +118,7 @@ function comResult(b,win,back){ // คืนข้อความให้หน
   const c=comOf(b);if(!c||back&&!b.turn)return'';
   if(c.r){if(R01()<(win?.04:.3)){const n=S.ruler.n;S.evq.push({k:'info',t:'ม้าที่กลับมาตัวเดียว',s:`ม้าศึกของ${n}เดินกลับค่ายโดยไม่มีคนขี่ ไม่มีใครในค่ายพูดอะไรอยู่นาน`,pic:'peace'});succession();return`${n}ตายในสนามรบ`}return win?'ทหารเล่ากันว่าคุณยืนอยู่แถวหน้ากับพวกเขา':'คุณรอดกลับมาได้'}
   if(win){c.w++;c.xp++;c.loy-=7;if(c.xp>=c.lv*2&&c.lv<5){c.lv++;c.xp=0;return`${c.n}มีฝีมือขึ้นเป็น ${c.lv} และรอดูว่าคุณจะให้รางวัลหรือไม่`}return`${c.n}รอดูว่าคุณจะให้รางวัลหรือไม่`}
-  c.w=0;if(R01()<(c.tr==='bold'?.3:.18)){S.com=S.com.filter(q=>q!==c);mood(-2);return`แม่ทัพ${c.n}ตายในศึกนี้`}return''}
+  c.w=0;if(R01()<(c.tr==='bold'?.3:.18)){S.com=S.com.filter(q=>q!==c);mood(-2);if(c.at&&S.gar[c.at]&&S.gar[c.at].c===c)S.gar[c.at].c=newGen(c.at);return`แม่ทัพ${c.n}ตายในศึกนี้`}return''}
 function comTick(dy){
   for(const c of S.com){c.age+=dy;c.loy=Math.max(0,c.loy-(c.w>1?4:1))}
   for(const c of S.com.filter(c=>c.age>66))note(`แม่ทัพ${c.n}วางดาบ กลับไปปลูกผักที่บ้านเกิด`);S.com=S.com.filter(c=>c.age<=66);
@@ -124,11 +126,11 @@ function comTick(dy){
   const a=S.com.find(c=>c.w>=2&&c.loy<42);if(a&&!S.evq.some(q=>q.act==='amb'))S.evq.push({k:'dyn',act:'amb',c:a.id,t:'ชื่อที่ทหารตะโกน',s:`${a.n}ชนะมา ${a.w} ศึกติดกัน เมื่อวานตอนเดินเข้าเมือง คนโห่ร้องชื่อเขาดังกว่าชื่อคุณ เขาหันมามองที่ระเบียงแล้วยิ้ม`,o:[['ให้ทองและบ้านหลังใหญ่',{m:-200}],['ส่งไปเป็นเจ้าเมืองที่ไกล ดินแดนสงบแต่คุณเสียแม่ทัพ',{st:3}],['ปลดออกวันนี้',{P:[[1,-4]]}],['ยิ้มตอบ แล้วไม่ทำอะไร',null]],pic:'peace'})}
 function comRevolt(c){S.com=S.com.filter(q=>q!==c);S.stab-=14;killPop(Math.ceil(totalSol()*.3));pow(1,4);news(`แม่ทัพ${c.n}พาทหารส่วนหนึ่งก่อกบฏ`,'bad')}
 ACT.amb=(i,q)=>{const c=S.com.find(x=>x.id===q.c);if(!c)return;if(i===0){c.loy=Math.min(100,c.loy+40);return}
-  if(i===1){S.com=S.com.filter(x=>x!==c);const p=provs(S.civ).find(p=>p!==S.home&&!(S.pb[p]&&S.pb[p].gov));if(p)S.pb[p]={...S.pb[p],gov:1};return note(p?`${c.n}ไปเป็นเจ้าเมือง${PROV[p][0]}`:`${c.n}ไปดูแลชายแดน`)}
+  if(i===1){S.com=S.com.filter(x=>x!==c);const w=garTown().sort((a,b)=>garRisk(b)-garRisk(a))[0];if(w){const o=garOf(w).g.n;setGov(w,{...newGov('gen'),n:c.n,age:c.age,tr:'hard',gr:0,loy:58});return note(`${c.n}ไปเป็นเจ้าเมือง${PROV[w][0]}แทน${o}`)}const p=provs(S.civ).find(p=>p!==S.home&&!(S.pb[p]&&S.pb[p].gov));if(p)S.pb[p]={...S.pb[p],gov:1};return note(p?`${c.n}ไปเป็นเจ้าเมือง${PROV[p][0]}`:`${c.n}ไปดูแลชายแดน`)}
   if(i===2){if(R01()<(c.tr==='love'?.55:.25))comRevolt(c);else S.com=S.com.filter(x=>x!==c);return}
   if(R01()<(c.tr==='love'?.5:.35))comRevolt(c)};
 function pCom(){const c0=comCost();return`<h3>แม่ทัพของคุณ</h3><div class="regs">${S.com.map(c=>`<div><h3>${c.n}</h3><p>${GT[c.tr][0]} · ฝีมือ ${c.lv}/5 · อายุ ${Math.floor(c.age)}</p><p class="d">${GT[c.tr][1]}</p><p class="${c.loy<35?'r':c.loy<60?'':'g'}">${c.loy<35?'ไม่มองหน้าคุณเวลารายงาน':c.loy<60?'ทำตามคำสั่ง':'พร้อมตายแทนคุณ'}${c.w>1?` · ชนะติดกัน ${c.w} ศึก`:''}</p><div class="acts">${btn('cgold:'+c.id,`ให้รางวัล (${c0/2})`,S.money<c0/2||c.loy>=95)}${btn('cfire:'+c.id,'ปลด')}</div></div>`).join('')}${S.com.length<4?`<div><h3>หาแม่ทัพใหม่</h3><p class="d">ไม่รู้นิสัยจนกว่าจะรับเข้ามา</p>${btn('chire',`รับเข้ากองทัพ (${c0})`,S.money<c0)}</div>`:''}</div>`}
-Object.assign(PA,{ed:setEd,cgold:id=>{const c=S.com.find(q=>q.id===id),v=comCost()/2;if(!c||S.money<v)return;S.money-=v;c.loy=Math.min(100,c.loy+22);save()},
+Object.assign(PA,{ed:setEd,cgold:id=>{const c=allCom().find(q=>q.id===id),v=comCost()/2;if(!c||S.money<v)return;S.money-=v;c.loy=Math.min(100,c.loy+22);save()},
  cfire:id=>{const c=S.com.find(q=>q.id===id);if(!c)return;if(c.loy<35&&c.w>1&&R01()<.35)comRevolt(c);else{S.com=S.com.filter(q=>q!==c);note(`${c.n}วางตราแม่ทัพบนโต๊ะ แล้วเดินออกไป`)}save()},
  chire:()=>{const v=comCost();if(S.money<v||S.com.length>3)return;S.money-=v;const c=newCom();S.com.push(c);note(`${c.n} (${GT[c.tr][0]}) เข้ากองทัพ`,'good');save()}});
 
@@ -141,11 +143,11 @@ const yieldP=b=>Math.max(.03,Math.min(.85,(b.me0/b.foe0-1.1)*.28+(b.sg||0)*.13+S
 const siegeCost=b=>Math.round(b.n*4*(1+S.era*.4));
 Object.assign(BA,{com:i=>{S.battle.ci=i;showBattle();save()},
  rally:()=>{const b=S.battle;if(!b.rally)return;b.rally=0;b.u.forEach(u=>{if(!u.s&&!u.fl)u.m=Math.min(100,u.m+28)});b.log.unshift(`${comOf(b)?comOf(b).n:'แม่ทัพ'}ขี่ม้าเลียบแถว ทหารโห่ร้อง`);paintBattle();save()},
- siege:()=>{const b=S.battle,c=siegeCost(b);if(S.money<c)return;S.money-=c;S.battle=null;$('modal').hidden=true;$('modal').innerHTML='';S.ops.push({to:b.to,n:b.n,t:0,dur:40,sg:(b.sg||0)+1,foe:b.foe0,ci:b.ci});note(`ทัพตั้งค่ายล้อม${PROV[b.to][0]} จ่ายเสบียง ${c}`);save()},
+ siege:()=>{const b=S.battle,c=siegeCost(b);if(S.money<c)return;S.money-=c;S.battle=null;$('modal').hidden=true;$('modal').innerHTML='';S.ops.push({to:b.to,n:b.n,src:b.src,t:0,dur:40,sg:(b.sg||0)+1,foe:b.foe0,ci:b.ci});note(`ทัพตั้งค่ายล้อม${PROV[b.to][0]} จ่ายเสบียง ${c}`);save()},
  yield:()=>{const b=S.battle;if(b.asked)return;b.asked=1;if(R01()<yieldP(b)){b.yielded=1;endBattle(b,'win');showBattle()}else{b.fm=(b.fm||62)+8;b.say='เขาโยนสาส์นของคุณลงจากกำแพง ทหารของเขาโห่ร้อง';showBattle();save()}}});
 // ผลของการล้อมแต่ละช่วง: เขาหิว แต่ทัพคุณก็ป่วยได้ และอาจมีทัพมาช่วยเขา
-function siegeStep(o){const c=(S.com||[]).find(q=>q.id===o.ci),p=PROV[o.to][0];o.foe*=c&&c.tr==='siege'?.68:.79;let t=`ในเมือง${p}เริ่มขาดข้าว กำลังเขาเหลือราว ${Math.round(o.foe)}`;
-  if(R01()<.4&&o.n>1){const k=Math.max(1,Math.round(o.n*.1));o.n-=k;killPop(k);t+=` · ไข้ในค่ายทำให้คุณเสียทหาร ${k} หมวด`}
+function siegeStep(o){const c=comOf(o),p=PROV[o.to][0];o.foe*=c&&c.tr==='siege'?.68:.79;let t=`ในเมือง${p}เริ่มขาดข้าว กำลังเขาเหลือราว ${Math.round(o.foe)}`;
+  if(R01()<.4&&o.n>1){const k=Math.max(1,Math.round(o.n*.1));garLoss(o.src,o.n,k);o.n-=k;killPop(k);t+=` · ไข้ในค่ายทำให้คุณเสียทหาร ${k} หมวด`}
   if(R01()<.1+o.sg*.05){o.foe*=1.45;o.open=1;t+=' · มีทัพมาช่วยเขา ต้องรบกันกลางทุ่ง'}return t}
 
 // ---------- หลังยึดได้ ----------
@@ -153,7 +155,7 @@ const OCC={loot:['ถูกปล้น',2,.5],kind:['ปกครองอย�
 const occRisk=p=>{const b=S.pb[p]||{};return(b.occ?OCC[b.occ][1]:1)*(b.gov?.4:1)},occInc=p=>S.pb[p]&&S.pb[p].occ?OCC[S.pb[p].occ][2]:1;
 function askOcc(p){S.evq.push({k:'dyn',act:'occ',p,t:`ประตูเมือง${PROV[p][0]}`,s:`ทหารของคุณยืนอยู่ในตลาดของ${PROV[p][0]} ผู้คนปิดหน้าต่างเงียบ เด็กคนหนึ่งถามแม่ว่าคนพวกนี้มาทำอะไร ทุกคนรอคำสั่งของคุณ`,
   o:[['ปล่อยให้ทหารเก็บของที่อยากได้ (คนที่นี่จะจำไว้)',{m:240,exp:.015,h:-2,tr:-6}],['แจกข้าว ใช้กฎเดียวกับเมืองหลวง',{m:-120,tr:3}],['คืนบัลลังก์ให้เจ้าเดิม ขอแค่ส่งบรรณาการ',{tr:5}],['ย้ายช่างฝีมือและครอบครัวไปเมืองหลวง',{p:14,h:-3,tr:-4}]],pic:'mongolenvoy'})}
-ACT.occ=(i,q)=>{if(S.own[q.p]!==S.civ)return;S.pb[q.p]={...S.pb[q.p],occ:['loot','kind','vassal','levy'][i]};S.fame=Math.max(-4,Math.min(4,S.fame+[-1.5,1,1,-1][i]));if(i===0)S.com.forEach(c=>{c.loy=Math.min(100,c.loy+8)})};
+ACT.occ=(i,q)=>{if(S.own[q.p]!==S.civ)return;S.pb[q.p]={...S.pb[q.p],occ:['loot','kind','vassal','levy'][i]};S.fame=Math.max(-4,Math.min(4,S.fame+[-1.5,1,1,-1][i]));if(i===0)allCom().forEach(c=>{c.loy=Math.min(100,c.loy+8)})};
 
 // ---------- เงิน: รายรับ รายจ่าย และงบ 3 ก้อน ----------
 const BUD=[['กองทัพ',['ขวัญทหาร −12 แม่ทัพไม่พอใจ','ไม่มีผลเพิ่มหรือลด','ขวัญทหาร +10 แม่ทัพภักดีขึ้น']],['บริการเมือง',['ความสุข −6 โรคระบาดง่ายขึ้น','ไม่มีผลเพิ่มหรือลด','ความสุข +4 โรคน้อยลง']],['ขุนนาง',['ของรั่วไหลมากขึ้น ความมั่นคงลดทุกรอบ','ไม่มีผลเพิ่มหรือลด','ของรั่วไหลน้อยลง ความมั่นคงเพิ่มทุกรอบ']]],BM=[.6,1,1.5];
@@ -178,13 +180,13 @@ const exportPay=(k,dt)=>k*2.5/(1+k/Math.max(.01,dt)*1.6)*(1+M('trade'));
 function brokeTick(dt){if(S.money>1||S.inc>=0){S.brk=0;return}S.brk=(S.brk||0)+dt;
   if(S.brk>15&&S.round-(S.brkR??-9)>=3&&!S.evq.some(q=>q.act==='broke')){S.brkR=S.round;S.brk=0;const c=1+S.era*.6;
     S.evq.push({k:'dyn',act:'broke',t:'หีบเปล่า',s:`พระคลังเปิดหีบใบสุดท้ายให้คุณดู ข้างในมีแต่บัญชี ตอนนี้รายจ่ายมากกว่ารายรับ ${Math.round(-S.inc*ROUND)} ต่อการประชุม ทหารกำลังจะมารับเงินเดือน`,o:[['รัดเข็มขัด ลดงบทั้ง 3 ก้อนเป็นประหยัด',{h:-2}],[`ยืมพ่อค้า (คืนพร้อมดอกเบี้ย)`,{m:500,debt:620,P:[[3,5]]}],['ขึ้นภาษีเป็นระดับสูง',{P:[[4,-4]]}],['ขอให้ทุกคนอดทน',{st:-3}]],pic:'info'});return}
-  if(S.brk<80)return;S.brk=0;S.stab-=2;mood(-2);S.com.forEach(c=>{c.loy=Math.max(0,c.loy-6)});note('คลังว่าง ไม่มีเงินจ่ายทหารและขุนนาง กดปุ่มคลังเพื่อปรับงบ','bad')}
+  if(S.brk<80)return;S.brk=0;S.stab-=2;mood(-2);allCom().forEach(c=>{c.loy=Math.max(0,c.loy-6)});note('คลังว่าง ไม่มีเงินจ่ายทหารและขุนนาง กดปุ่มคลังเพื่อปรับงบ','bad')}
 ACT.broke=i=>{if(i===0){S.bd=[0,0,0]}if(i===2)S.taxL=2;S.inc=income()};
 function budgetRound(){
-  if(bd(2)!==1)S.stab=Math.min(100,S.stab+(bd(2)?1.5:-2));if(bd(0)!==1)S.com.forEach(c=>{c.loy=Math.max(0,Math.min(100,c.loy+(bd(0)?5:-7)))});
+  if(bd(2)!==1)S.stab=Math.min(100,S.stab+(bd(2)?1.5:-2));if(bd(0)!==1)allCom().forEach(c=>{c.loy=Math.max(0,Math.min(100,c.loy+(bd(0)?5:-7)))});
   if(S.money>1300*(1+S.era)&&S.round-(S.rich||-9)>=4&&!S.evq.some(q=>q.act==='rich')){S.rich=S.round;const v=Math.round(S.money*.35/(1+S.era*.6));
     S.evq.push({k:'dyn',act:'rich',t:'คลังที่ล้น',s:'คนในตลาดเล่ากันว่าคลังของคุณเต็มจนต้องวางหีบไว้ที่ทางเดิน เช้านี้มีคนมายืนรอหน้าวังสามกลุ่ม ชาวนา ทหาร และคนที่ไม่ยอมบอกว่ามาจากไหน',o:[['เปิดคลังแจกราษฎร',{m:-v,h:8,P:[[4,4]]}],['ขึ้นเงินให้ทหารและขุนนาง',{m:-Math.round(v*.8),st:7,P:[[1,3],[0,3]]}],['ปิดประตู เก็บไว้ใช้ยามจำเป็น',{h:-5,st:-4}]],pic:'treasure'})}}
-ACT.rich=i=>{if(i===1)S.com.forEach(c=>{c.loy=Math.min(100,c.loy+15)});if(i===2&&R01()<.35){const k=S.money*.2;S.money-=k;note(`มีคนขุดกำแพงคลัง เงินหายไป ${Math.round(k)}`,'bad')}};
+ACT.rich=i=>{if(i===1)allCom().forEach(c=>{c.loy=Math.min(100,c.loy+15)});if(i===2&&R01()<.35){const k=S.money*.2;S.money-=k;note(`มีคนขุดกำแพงคลัง เงินหายไป ${Math.round(k)}`,'bad')}};
 function pBudget(){const L=incParts().filter(x=>Math.abs(x[1])>.001),r=v=>Math.round(v*ROUND),sum=r(L.reduce((a,x)=>a+x[1],0)),row=x=>`<tr><td>${x[0]}</td><td class="${x[1]<0?'r':'g'}">${x[1]<0?'−':'+'}${Math.abs(r(x[1]))}</td></tr>`;
   return`<table class="led">${L.map(row).join('')}<tr><th>เหลือต่อการประชุม</th><th class="${sum<0?'r':'g'}">${sum<0?'−':'+'}${Math.abs(sum)}</th></tr></table><p class="d">ยังไม่รวมขายสินค้าและค่าก่อสร้าง · เมืองใหญ่ขึ้น ค่าก่อสร้างแพงขึ้น ตอนนี้ ×${landK().toFixed(1)}</p>
   <h3>งบประมาณ</h3><div class="regs">${BUD.map(([n,t],i)=>`<div><h3>${n}</h3><div class="acts">${['ประหยัด','ปกติ','ทุ่มเงิน'].map((w,j)=>btn(`bud:${i}:${j}`,w,0,bd(i)===j?'on':'')).join('')}</div><p class="${['r','d','g'][bd(i)]}">${t[bd(i)]}</p></div>`).join('')}</div>`}

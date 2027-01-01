@@ -61,7 +61,7 @@ function worldTick(){
   if(S.era===3&&S.euro>=70&&!S.flags.gun70){S.flags.gun70=1;gunboat()}
   if(S.debt>0){S.debt*=1.03;if(S.debt>3000*(1+S.era)&&R01()<.3){S.euro+=8;S.stab-=5;note('เจ้าหนี้ต่างชาติส่งคนมานั่งในกรมศุลกากรของคุณ','bad')}}
   // ดินแดนของคุณ
-  for(const p of provs(S.civ)){if(p===S.home)continue;const far=S.reg==='emperor'||S.reg==='unitary'?1.6:1;const risk=(.05+(55-S.hap)*.003)*far*occRisk(p)*(S.pb[p]&&S.pb[p].fort?.4:1)*(S.last[p]&&S.last[p]!==S.civ?1.5:.7);
+  for(const p of provs(S.civ)){if(p===S.home)continue;const far=S.reg==='emperor'||S.reg==='unitary'?1.6:1;const risk=(.05+(55-S.hap)*.003)*far*occRisk(p)*garRisk(p)*(S.pb[p]&&S.pb[p].fort?.4:1)*(S.last[p]&&S.last[p]!==S.civ?1.5:.7);
     if(R01()<risk&&provs(S.civ).length>1){const to=S.last[p]&&S.last[p]!==S.civ?S.last[p]:PROV[p][3]!==S.civ?PROV[p][3]:'free';if(provs(S.civ).length>2||S.stab<50){transfer(p,to);S.stab-=6;news(`${PROV[p][0]}แยกตัวออกจากคุณ`,'bad')}}}
   if(S.flags.bomb&&S.era===5&&!S.aiNuke&&R01()<.25){const n=live.filter(m=>S.nat[m].t<45).sort((a,b)=>S.nat[b].pow-S.nat[a].pow)[0];if(n){S.aiNuke=n;news(`${NAT[n].n}ทดลองระเบิดนิวเคลียร์สำเร็จ`,'bad')}}
 }
@@ -76,14 +76,14 @@ const ACT={demand:(i,q)=>{if(i===2){if(R01()<.7)declareWar(q.n);else{trust(q.n,-
 const totalSol=()=>S.b.reduce((a,b)=>a+(b.type==='barracks'&&b.on?b.wk:0),0)+tsum('sol');
 const homeSol=()=>Math.max(0,totalSol()-S.ops.reduce((a,o)=>a+o.n,0));
 const fortDef=()=>Math.min(60,capB().reduce((a,b)=>a+(B[b.type].df&&b.on&&(!B[b.type].need||b.wk)?B[b.type].df:0),0))*(1+S.era*.25);
-const myPow=()=>homeSol()*(1+M('def')+M('atk')*.5+S.exp)*(1+S.era*.2)+fortDef();
+const myPow=()=>homeSol()*spK(allSrc())*(1+M('def')+M('atk')*.5+S.exp)*(1+S.era*.2)+fortDef();
 const atkPow=n=>n*(1+M('atk')+S.exp)*(1+S.era*.2)*(has('supply')?1:.85);
 const provDef=p=>{const n=S.own[p],o=S.nat[n];return Math.round((o?o.pow:8)/Math.sqrt(Math.max(1,provs(n).length))*.75+4)};
 function reach(p){if(provs(S.civ).some(q=>ADJ[q].has(p)))return true;if(!has('port'))return false;const r=10+6*['junk','compass','treasure','galleon','iron','diesel','carrier'].filter(t=>S.tech[t]).length;return provs(S.civ).some(q=>Math.hypot(PROV[q][1]-PROV[p][1],PROV[q][2]-PROV[p][2])<r)}
-function sendOp(p,n){const h=S.home,d=Math.hypot(PROV[h][1]-PROV[p][1],PROV[h][2]-PROV[p][2]);if(!S.nat[S.own[p]].war)declareWar(S.own[p],true);pay(n*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))));S.ops.push(sortie({to:p,n,t:0,sea:bySea(p)?1:0,dur:Math.max(25,(30+d*3)/(1+M('speed')))}));note(`ทัพ ${n} หมวดออกเดินทางไป${PROV[p][0]}`)}
-function opsTick(dt){warFields();for(const o of S.ops){o.t+=dt;if(meet(o,!autoBattle&&!S.autoB)||o.t<o.dur)continue;if(o.back){o.end=1;continue}const manual=!autoBattle&&!S.autoB;if(manual&&S.battle)continue;if(o.sea){seaArrive(o,manual);continue}o.end=1;if(S.own[o.to]===S.civ)continue;const t=o.sg?siegeStep(o):'';if(t)news(t,'info');if(manual)opBattle(o,t);else opAuto(o.to,o.n,o.foe,o.ci)}
+function sendOp(p,n){const h=S.home,d=Math.hypot(PROV[h][1]-PROV[p][1],PROV[h][2]-PROV[p][2]);if(!S.nat[S.own[p]].war)declareWar(S.own[p],true);pay(n*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))));S.ops.push(sortie({to:p,n,src:takeSrc(n),t:0,sea:bySea(p)?1:0,dur:Math.max(25,(30+d*3)/(1+M('speed')))}));note(`ทัพ ${n} หมวดออกเดินทางไป${PROV[p][0]}`)}
+function opsTick(dt){warFields();for(const o of S.ops){o.t+=dt;if(meet(o,!autoBattle&&!S.autoB)||o.t<o.dur)continue;if(o.back){o.end=1;continue}const manual=!autoBattle&&!S.autoB;if(manual&&S.battle)continue;if(o.sea){seaArrive(o,manual);continue}o.end=1;if(S.own[o.to]===S.civ)continue;const t=o.sg?siegeStep(o):'';if(t)news(t,'info');if(manual)opBattle(o,t);else opAuto(o.to,o.n,o.foe,o.ci,o.src)}
   S.ops=S.ops.filter(o=>!o.end)}
-function opAuto(p,k,foe,ci){const b={ci:ci||(S.com[0]&&S.com[0].id)},a=atkPow(k)*(.8+R01()*.4)*comAtk(b),d=(foe||provDef(p))*(fortified(p)?1.12:1)*(.8+R01()*.4),win=a>d,t=comResult({...b,turn:1},win);if(t)note(t);opEnd(p,win,Math.round(k*(win?Math.min(.5,d/a*.45):.65)))}
+function opAuto(p,k,foe,ci,src){const b={ci:ci||(S.com[0]&&S.com[0].id),src},a=atkPow(k)*spK(src)*(.8+R01()*.4)*comAtk(b),d=(foe||provDef(p))*(fortified(p)?1.12:1)*(.8+R01()*.4),win=a>d,t=comResult({...b,turn:1},win);if(t)note(t);const loss=Math.round(k*(win?Math.min(.5,d/a*.45):.65));garLoss(src,k,loss);opEnd(p,win,loss)}
 function opEnd(p,win,loss){const n=S.own[p];
     killPop(loss);S.exp=Math.min(.3,S.exp+.015);const w=S.nat[n];if(w)w.pow*=win?.82:.92;
     if(win){transfer(p,S.civ);askOcc(p);pow(1,4);mood(2);for(const m in S.nat)if(m!==n)trust(m,-4);news(`คุณยึด${PROV[p][0]}ได้ เสียทหาร ${loss} หมวด`,'good');if(!S.flags.townTip){S.flags.townTip=1;note('เข้าไปสร้างเมืองที่ยึดได้ กดปุ่มเมืองข้างปุ่มมุมมอง','good')}S.mem.push({t:`ลูกชายไปรบที่${PROV[p][0]} เขาบอกว่าชนะ แต่ไม่ยอมเล่าว่าชนะอย่างไร`,r:S.round})}
@@ -111,7 +111,7 @@ function openPanel(p){panel=p;$('panel').hidden=false;renderPanel()}
 function closePanel(){panel=null;MT.run=MT.back=false;MT.sel=MT.tab=null;$('panel').hidden=true;$('panel').innerHTML=''}
 const btn=(a,t,dis,cls='')=>`<button data-a="${a}" class="${cls}" ${dis?'disabled':''}>${t}</button>`;
 function renderPanel(){
-  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog}[panel];
+  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog,garr:pGar}[panel];
   el.innerHTML=`<div class="sheet wide${panel==='map'?' mapw':''}"><div class="in"><button class="x" data-a="close">ปิด</button>${F()}</div></div>`;el.scrollTop=sc;
   if(panel==='map')atlasOn();
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const[a,x,y]=b.dataset.a.split(':');PA[a](x,y);if(panel)renderPanel()});
@@ -149,7 +149,7 @@ const PA={close:closePanel,res:id=>{if(techOK(id)){S.res=id;save()}},reg:startRe
  swap:()=>{const n=S.own[wsel],c=160*(1+S.era),t=Object.keys(TECH).filter(x=>techOK(x)&&x!=='bomb'&&x!=='atom');if(S.env<1||!t.length)return;S.env--;pay(c);trust(n,12);S.nat[n].pow*=1.08;learn(rnd(t),` จาก${NAT[n].n}`)},
  steal:()=>{const n=S.own[wsel],t=Object.keys(TECH).filter(x=>techOK(x)&&x!=='bomb'&&x!=='atom');if(S.env<1||!t.length)return;S.env--;if(R01()<.4+M('truth'))learn(rnd(t),' จากสายลับ');else{trust(n,-25);note('สายลับถูกจับ ทุกคนรู้ว่าใครส่งไป','bad');if(S.nat[n]&&S.nat[n].t<8&&!NAT[n].eu&&R01()<.4)declareWar(n)}},
  buy:()=>{const t=Object.keys(TECH).filter(x=>techOK(x)&&x!=='bomb'&&x!=='atom');if(S.env<1||!t.length)return;S.env--;S.debt+=TCOST[S.era]*4;S.euro+=7;learn(rnd(t),' จากยุโรป')},
- autoB:()=>{S.autoB=S.autoB?0:1;save()},atk:f=>{const n=Math.floor(homeSol()*f);if(n>0&&reach(wsel)&&S.own[wsel]!==S.civ)sendOp(wsel,n)},
+ autoB:()=>{S.autoB=S.autoB?0:1;save()},atk:f=>{const n=Math.floor(sendN()*f);if(n>0&&reach(wsel)&&S.own[wsel]!==S.civ)sendOp(wsel,n)},
  nuke:()=>{const n=S.own[wsel];if(S.nukeAsk!==n){S.nukeAsk=n;return}S.nukeAsk=null;closePanel();useNuke(n)},disarm};
 
 // ---------- รอบใหม่ ----------
@@ -183,7 +183,7 @@ function nextRound(){
   S.queue=S.queue.filter(q=>{if(q.r>S.round)return true;const a=snapW(q.n);applyE(q.e,q);S.evq.push({k:'info',t:'เรื่องเก่าที่ย้อนกลับมา',s:q.t,n:q.n,pic:'shadow',src:q.src||null,fx:diffW(a,q.n)});return false});
   dueEvents();
   if(S.era!==e0){S.evq.unshift({k:'info',t:`ยุคที่ ${S.era+1}: ${ERAS[S.era].n}`,s:`${ERAS[S.era].d} บ้านเมืองเปลี่ยนไป อาคารและเทคโนโลยีใหม่เปิดให้ใช้แล้ว`,pic:'era'+S.era});S.gl={}}
-  startRound();auAway();auReport();dirty=true;if(S.stab<=0)fall();save();
+  garRound(dy);startRound();auAway();auReport();dirty=true;if(S.stab<=0)fall();save();
 }
 function fall(){if(S.evq.some(e=>e.act==='fall')||S.over)return;const E=Object.keys(S.nat).filter(n=>S.nat[n].war&&alive(n))[0];
   S.evq=[{k:'dyn',t:'วันที่ประตูเปิดออก',s:`บ้านเมืองล่มสลาย ${E?`ทัพ${NAT[E].n}เดินอยู่ในห้องโถงของคุณ`:'ฝูงชนเดินอยู่ในห้องโถงของคุณ'} ใครบางคนยื่นเสื้อคลุมชาวบ้านให้ และถามว่าจะไปทางไหน`,o:[['จบเรื่องราวไว้ตรงนี้',null],['ยอมเป็นเมืองขึ้น',null],['ลี้ภัยไปตั้งเมืองใหม่',null],['ลงใต้ดิน นำกบฏ',null]],act:'fall',n:E,pic:'fall'}]}

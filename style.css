@@ -193,3 +193,5 @@ button{touch-action:manipulation}button,#top,#clock,#goals,#alerts{-webkit-user-
 @media(max-width:760px) and (min-height:501px){.acard{bottom:calc(66px + var(--sb))}}
 
 .fx{display:flex;flex-wrap:wrap;gap:4px 6px;margin:6px 0;font-size:13.5px}.fx span{border:1px solid currentColor;border-radius:10px;padding:0 9px;line-height:1.6}.since{border:1px solid var(--line);border-radius:6px;padding:8px 12px;margin:10px 0}.since summary{cursor:pointer;font-weight:600;min-height:28px}.since p{margin:3px 0}.past{margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:14px}.past .fx{font-size:12.5px}.opts button.on small{color:#4d1c2c}
+
+.uchips .sp b{color:var(--gold)}.uchips .on.sp b{color:inherit}
