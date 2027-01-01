@@ -4,15 +4,17 @@ const ZT={
  zh:{n:'ย่านบ้าน',s:1,$:0,w:0,c:0,zone:1,col:'#7fd07a',d:'ลากกรอบกำหนดย่าน ชาวเมืองจะสร้างบ้านเองริมถนนเมื่อมีคนอยากย้ายมา ใช้ไม้ของเมืองแต่ไม่เสียเงิน'},
  zt:{n:'ย่านค้าขาย',s:1,$:0,w:0,c:0,zone:2,col:'#6fb6ea',d:'ชาวเมืองจะเปิดตลาดและเวิร์กช็อปเองเมื่อจำเป็น'},
  zf:{n:'ย่านเกษตร',s:1,$:0,w:0,c:0,zone:3,col:'#f0cf5a',d:'ชาวนาจะบุกเบิกนาเองในที่ที่มีน้ำ แต่เก็บข้าวไว้กินเอง 15%'},
+ zx:{n:'ลบย่าน',s:1,$:0,w:0,c:0,zone:9,col:'#ff8b6b',d:'ลากกรอบคลุมย่านที่ไม่ต้องการ อาคารที่สร้างไปแล้วยังอยู่'},
  pave:{n:'ถนนใหญ่',s:1,$:6,w:0,c:0,line:1,d:'ลากทับถนนเดิม รับคนได้ 3 เท่า ใช้แก้ถนนแออัด'}};
 for(const[k,c]of[['zh','green'],['zt','blue'],['zf','gold']])sprite(k,2,14,({P})=>{P(.05,.05,0,1.9,1.9,2,c);P(.25,.25,2,1.5,1.5,1,'yard');if(k==='zh')P(.6,.6,3,.8,.8,7,'white');if(k==='zt'){P(.5,.5,3,.9,.9,4,'wood');P(.4,.4,8,1.1,1.1,2,'blue')}if(k==='zf')for(let i=0;i<4;i++)P(.35,.4+i*.35,3,1.3,.15,3,'green')});
+sprite('zx',2,14,({P})=>{P(.05,.05,0,1.9,1.9,2,'stone');P(.25,.25,2,1.5,1.5,1,'yard');for(let i=0;i<5;i++){P(.35+i*.27,.35+i*.27,3,.26,.26,3,'red');P(.35+i*.27,1.43-i*.27,3,.26,.26,3,'red')}});
 sprite('pave',2,6,({P})=>{P(.6,0,0,.8,2,2,'stone');P(0,.6,0,2,.8,2,'stone')});
 const isZ=t=>!!(t&&t!=='x'&&B[t].zone),ZC=['','#7fd07a','#6fb6ea','#f0cf5a'];
 function fixS(){ // เติมค่าของระบบใหม่ให้เซฟเก่า
   const e=()=>Array(N*N).fill(0);if(!Array.isArray(S.Z)||S.Z.length!==N*N)S.Z=e();if(!Array.isArray(S.P)||S.P.length!==N*N)S.P=e();
   if(!Array.isArray(S.ed))S.ed=[];S.ed=S.ed.filter(i=>Object.hasOwn(ED,i));if(!Array.isArray(S.com)){S.com=[];S.com.push(newCom());S.com.push(newCom())}fixTowns();fixAu();fixStory();fixGar();S.fame=+S.fame||0;S.nav=Math.max(0,Math.round(+S.nav||0))}
-function zoneRect(t,a,b){const z=B[t].zone,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),r=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=I(x,y);if(S.T[k]!==1&&S.T[k]!==4)r.push(k)}return{r,off:S.Z[I(a.x,a.y)]===z}}
-function paintZone(t,a,b){const{r,off}=zoneRect(t,a,b);for(const k of r)if(off){if(S.Z[k]===B[t].zone)S.Z[k]=0}else S.Z[k]=B[t].zone;drawGround()}
+function zoneRect(t,a,b){const z=B[t].zone,x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(a.y,b.y),y1=Math.max(a.y,b.y),r=[];for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const k=I(x,y);if(z===9?S.Z[k]:S.T[k]!==1&&S.T[k]!==4)r.push(k)}return r}
+function paintZone(t,a,b){const z=B[t].zone;for(const k of zoneRect(t,a,b))S.Z[k]=z===9?0:z;drawGround()}
 // ความต้องการของเมือง 0 พอแล้ว 1 มีบ้าง 2 สูง และสิ่งที่ชาวเมืองจะสร้าง
 const CIT={};
 function demand(){

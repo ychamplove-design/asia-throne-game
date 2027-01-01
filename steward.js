@@ -66,8 +66,8 @@ function auStep(){
     if(S.wood<(d.w||0)+10){const c=Math.round(110*(1+S.infl));if(S.money-m-c<keep)continue;S.money-=c;S.wood+=40;S.auN.$=(S.auN.$||0)+c;if(S.wood<(d.w||0))continue}
     if(S.iron<(d.i||0))continue;
     const p=auSpot(t,L);
-    if(!p){if(!B[t].deco&&t!=='lumber'&&t!=='mine'&&!tried&&auWant('house')){tried=true;const R=auRoad(),rm=R&&R.length*price('road');if(R&&S.money-rm>=keep){S.money-=rm;for(const q of R){if(S.T[q]===2){S.T[q]=0;S.wood++}S.G[q]=1;S.P[q]=0}auLog('road',`เปิดที่ริมถนนให้${B[t].n}`,R[0]%N,R[0]/N|0,1,rm);dirty=true;recalc();return true}}continue}
-    S.money-=m;S.wood-=d.w||0;S.iron-=d.i||0;const b=put(t,p[0],p[1]);b.au=1;auLog(t,why,p[0],p[1],d.s,m);recalc();return true}
+    if(!p){if(!B[t].deco&&t!=='lumber'&&t!=='mine'&&!tried&&auWant('house')){tried=true;const R=auRoad(),rm=R&&R.length*price('road');if(R&&S.money-rm>=keep){S.money-=rm;for(const q of R){if(S.T[q]===2){S.T[q]=0;S.wood++}S.G[q]=1;S.P[q]=0;setPd(q,[S.total,price('road'),0,0])}auLog('road',`เปิดที่ริมถนนให้${B[t].n}`,R[0]%N,R[0]/N|0,1,rm);dirty=true;recalc();return true}}continue}
+    S.money-=m;S.wood-=d.w||0;S.iron-=d.i||0;const b=put(t,p[0],p[1]);b.au=1;b.pd=[S.total,m,d.w||0,d.i||0];auLog(t,why,p[0],p[1],d.s,m);recalc();return true}
   return false}
 function auTick(dt){
   const p=S.at;if(!S.auOK[p]&&!(S.over&&!S.free4)){S.auC=(S.auC||0)+dt;if(S.auC>3){S.auC=0;if(auChecks().every(c=>c[1])){S.auOK[p]=1;note(`${PROV[p][0]}สมดุลแล้ว กดปุ่ม “สร้างเอง” ให้เมืองเติบโตต่อเองได้`,'good')}}}
