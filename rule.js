@@ -100,7 +100,7 @@ const ED={
  forest:{n:'สงวนป่า',eff:{wood:-.35,happy:5},d:'ไม้น้อยลง คนหายใจโล่งขึ้น',P:[[2,3]]},
  seize:{n:'เวนคืนได้ทันที',eff:{happy:-3},d:'รื้อหรือย้ายบ้านที่ชาวเมืองสร้างเองได้โดยไม่มีใครกล้าโกรธ',P:[[0,-3]]}};
 const edSlots=()=>2+(S.era>=2)+(S.era>=4),edLeft=()=>S.edR===S.round?Math.max(0,2-(S.edN||0)):2;
-function pEd(){const l=edLeft();return`<h2>กฎหมายเมือง</h2><p>ใช้พร้อมกันได้ ${S.ed.length}/${edSlots()} ฉบับ · ออกหรือยกเลิกได้อีก ${l} ครั้งก่อนประชุมหน้า</p><div class="regs">${Object.entries(ED).map(([k,e])=>{const on=S.ed.includes(k);return`<div class="${on?'cur':''}"><h3>${e.n}</h3><p>${e.d}</p><p class="d">${modText(e.eff)}</p><p class="d">${e.P.map(([f,v])=>`${FAC[f]}${v>0?'ชอบ':'ไม่ชอบ'}`).join(' · ')}</p>${btn('ed:'+k,on?'ยกเลิก':'ประกาศใช้',!l||(!on&&S.ed.length>=edSlots()),on?'on':'')}</div>`}).join('')}</div>`}
+function pEd(){const l=edLeft();return`<h2>กฎหมายเมือง</h2><p>ใช้พร้อมกันได้ ${S.ed.length}/${edSlots()} ฉบับ · ออกหรือยกเลิกได้อีก ${l} ครั้งก่อนขึ้นรอบใหม่</p><div class="regs">${Object.entries(ED).map(([k,e])=>{const on=S.ed.includes(k);return`<div class="${on?'cur':''}"><h3>${e.n}</h3><p>${e.d}</p><p class="d">${modText(e.eff)}</p><p class="d">${e.P.map(([f,v])=>`${FAC[f]}${v>0?'ชอบ':'ไม่ชอบ'}`).join(' · ')}</p>${btn('ed:'+k,on?'ยกเลิก':'ประกาศใช้',!l||(!on&&S.ed.length>=edSlots()),on?'on':'')}</div>`}).join('')}</div>`}
 function setEd(k){if(!edLeft())return;const on=S.ed.includes(k);if(!on&&S.ed.length>=edSlots())return;S.edN=S.edR===S.round?(S.edN||0)+1:1;S.edR=S.round;
   if(on){S.ed=S.ed.filter(i=>i!==k);mood(-1)}else{S.ed.push(k);ED[k].P.forEach(([f,v])=>pow(f,v))}calcMods();assign();save()}
 
@@ -182,7 +182,7 @@ const exportPay=(k,dt)=>k*2.5/(1+k/Math.max(.01,dt)*1.6)*(1+M('trade'));
 // คลังว่าง: หยุดถามก่อนว่าจะแก้อย่างไร ถ้ายังว่างต่อ ความมั่นคงจึงค่อยๆ ลด
 function brokeTick(dt){if(S.money>1||S.inc>=0){S.brk=0;return}S.brk=(S.brk||0)+dt;
   if(S.brk>15&&S.round-(S.brkR??-9)>=3&&!S.evq.some(q=>q.act==='broke')){S.brkR=S.round;S.brk=0;const c=1+S.era*.6;
-    S.evq.push({k:'dyn',act:'broke',t:'หีบเปล่า',s:`พระคลังเปิดหีบใบสุดท้ายให้คุณดู ข้างในมีแต่บัญชี ตอนนี้รายจ่ายมากกว่ารายรับ ${Math.round(-S.inc*ROUND)} ต่อการประชุม ทหารกำลังจะมารับเงินเดือน`,o:[['รัดเข็มขัด ลดงบทั้ง 3 ก้อนเป็นประหยัด',{h:-2}],[`ยืมพ่อค้า (คืนพร้อมดอกเบี้ย)`,{m:500,debt:620,P:[[3,5]]}],['ขึ้นภาษีเป็นระดับสูง',{P:[[4,-4]]}],['ขอให้ทุกคนอดทน',{st:-3}]],pic:'info'});return}
+    S.evq.push({k:'dyn',act:'broke',t:'หีบเปล่า',s:`พระคลังเปิดหีบใบสุดท้ายให้คุณดู ข้างในมีแต่บัญชี ตอนนี้รายจ่ายมากกว่ารายรับ ${Math.round(-S.inc*ROUND)} ต่อรอบ ทหารกำลังจะมารับเงินเดือน`,o:[['รัดเข็มขัด ลดงบทั้ง 3 ก้อนเป็นประหยัด',{h:-2}],[`ยืมพ่อค้า (คืนพร้อมดอกเบี้ย)`,{m:500,debt:620,P:[[3,5]]}],['ขึ้นภาษีเป็นระดับสูง',{P:[[4,-4]]}],['ขอให้ทุกคนอดทน',{st:-3}]],pic:'info'});return}
   if(S.brk<80)return;S.brk=0;S.stab-=2;mood(-2);allCom().forEach(c=>{c.loy=Math.max(0,c.loy-6)});note('คลังว่าง ไม่มีเงินจ่ายทหารและขุนนาง กดปุ่มคลังเพื่อปรับงบ','bad')}
 ACT.broke=i=>{if(i===0){S.bd=[0,0,0]}if(i===2)S.taxL=2;S.inc=income()};
 function budgetRound(){
@@ -191,6 +191,6 @@ function budgetRound(){
     S.evq.push({k:'dyn',act:'rich',t:'คลังที่ล้น',s:'คนในตลาดเล่ากันว่าคลังของคุณเต็มจนต้องวางหีบไว้ที่ทางเดิน เช้านี้มีคนมายืนรอหน้าวังสามกลุ่ม ชาวนา ทหาร และคนที่ไม่ยอมบอกว่ามาจากไหน',o:[['เปิดคลังแจกราษฎร',{m:-v,h:8,P:[[4,4]]}],['ขึ้นเงินให้ทหารและขุนนาง',{m:-Math.round(v*.8),st:7,P:[[1,3],[0,3]]}],['ปิดประตู เก็บไว้ใช้ยามจำเป็น',{h:-5,st:-4}]],pic:'treasure'})}}
 ACT.rich=i=>{if(i===1)allCom().forEach(c=>{c.loy=Math.min(100,c.loy+15)});if(i===2&&R01()<.35){const k=S.money*.2;S.money-=k;note(`มีคนขุดกำแพงคลัง เงินหายไป ${Math.round(k)}`,'bad')}};
 function pBudget(){const L=incParts().filter(x=>Math.abs(x[1])>.001),r=v=>Math.round(v*ROUND),sum=r(L.reduce((a,x)=>a+x[1],0)),row=x=>`<tr><td>${x[0]}</td><td class="${x[1]<0?'r':'g'}">${x[1]<0?'−':'+'}${Math.abs(r(x[1]))}</td></tr>`;
-  return`<table class="led">${L.map(row).join('')}<tr><th>เหลือต่อการประชุม</th><th class="${sum<0?'r':'g'}">${sum<0?'−':'+'}${Math.abs(sum)}</th></tr></table><p class="d">ยังไม่รวมขายสินค้าและค่าก่อสร้าง · เมืองใหญ่ขึ้น ค่าก่อสร้างแพงขึ้น ตอนนี้ ×${landK().toFixed(1)}</p>
+  return`<table class="led">${L.map(row).join('')}<tr><th>เหลือต่อรอบ</th><th class="${sum<0?'r':'g'}">${sum<0?'−':'+'}${Math.abs(sum)}</th></tr></table><p class="d">ยังไม่รวมขายสินค้าและค่าก่อสร้าง · เมืองใหญ่ขึ้น ค่าก่อสร้างแพงขึ้น ตอนนี้ ×${landK().toFixed(1)}</p>
   <h3>งบประมาณ</h3><div class="regs">${BUD.map(([n,t],i)=>`<div><h3>${n}</h3><div class="acts">${['ประหยัด','ปกติ','ทุ่มเงิน'].map((w,j)=>btn(`bud:${i}:${j}`,w,0,bd(i)===j?'on':'')).join('')}</div><p class="${['r','d','g'][bd(i)]}">${t[bd(i)]}</p></div>`).join('')}</div>`}
 PA.bud=(i,j)=>{S.bd=[...(S.bd||[1,1,1])];S.bd[+i]=+j;calcMods();S.inc=income();save()};

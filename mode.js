@@ -7,7 +7,7 @@ const HARD=[
  {n:'โหด',d:'ทุกอย่างขาดแคลน ศัตรูแรงเป็นสองเท่า อยู่รอดได้ก็เก่งแล้ว',tax:.6,adm:.3,cost:1.4,food:1.18,raid:2.1,rob:.38,hit:.95,foe:1.65,agg:3,hap:-11,keep:.35,rot:.38,dry:.26,wet:.42}];
 const hardN=()=>HARD[S&&S.hard]?S.hard:0,hm=k=>{const a=HARD[0][k];return a+(HARD[hardN()][k]-a)*Math.min(1,.25+((S&&S.round)||0)/20)}; // ต้นเกมเบากว่า แล้วค่อยๆ ยากเต็มที่ในรอบที่ 15
 const admK=()=>Math.min(1,popAll()/1000)*hm('adm');
-const hardTx=i=>{const h=HARD[i],p=v=>Math.round(Math.abs(v)*100);return i?`รายรับ −${p(1-h.tax)}% และลดอีกเมื่อคนเยอะ · ค่าสร้าง +${p(h.cost-1)}% · คนกินข้าว +${p(h.food-1)}% · ผู้บุกรุกแรง ×${h.raid} · ความสุข −${-h.hap} · เต็มที่เมื่อผ่าน 15 การประชุม`:'ตัวเลขทุกอย่างแบบเดิม'};
+const hardTx=i=>{const h=HARD[i],p=v=>Math.round(Math.abs(v)*100);return i?`รายรับ −${p(1-h.tax)}% และลดอีกเมื่อคนเยอะ · ค่าสร้าง +${p(h.cost-1)}% · คนกินข้าว +${p(h.food-1)}% · ผู้บุกรุกแรง ×${h.raid} · ความสุข −${-h.hap} · เต็มที่เมื่อผ่าน 15 รอบ`:'ตัวเลขทุกอย่างแบบเดิม'};
 // ---------- เซฟ ----------
 const SLOT=i=>'nakhon-slot-'+i;let svMsg='',svAsk='',svTx='';
 function slotInfo(i){try{const o=JSON.parse(kept(SLOT(i)));return o&&o.s&&o.s.v===2&&Object.hasOwn(HOME,o.s.civ)?o:null}catch(e){return null}}

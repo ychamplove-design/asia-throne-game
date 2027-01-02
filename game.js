@@ -179,7 +179,7 @@ function step(dt){
   for(const w of S.walk){w.p+=dt*w.sp/(w.kind==='raid'&&w.p>=0?wade(w.path[Math.floor(w.p)]):1);if(w.p>=w.path.length-1){w.end=1;arrive(w)}}
   S.walk=S.walk.filter(w=>!w.end);
   if(!S.over){events();opsTick(dt)}sciTick(dt);
-  if(S.clock>=ROUND){if(!S.over)openCouncil();else S.clock=0}
+  if(S.clock>=ROUND){if(!S.over)endRound();else S.clock=0}
 }
 function send(a,b,kind,goods,job){const p=path(a,b);if(!p)return false;S.walk.push(pickRide({path:p,p:0,sp:1.5,kind,goods,to:b.id,job,own:a.own&&a.type==='farm'?1:0,c:'#b98d52'}));return true}
 function arrive(w){const b=byId(w.to);if(w.kind==='raid')return raidHit(w);if(!w.goods||!b)return;
@@ -282,7 +282,7 @@ function canPlace(type0,x,y,gift){
     if(type==='inn'){const n=S.b.filter(b=>b.type==='inn').length+1,m=innMax();r.tips.push(n>m?['r',`เกินที่เมืองรับได้ (${m} แห่ง) เสี่ยงโรคหายาก`]:['g',`เมืองรับได้ ${m} แห่ง`])}
     if(type==='craft'||type==='craft2'){const w=craftW(type);r.tips.push(['g',`ได้${WARE[w][0]}ราว 19 ต่อรอบ`])}
     if(type==='house'){r.tips.push(any(net.n5)?['g','ใกล้น้ำสะอาด']:['r','ไกลน้ำ']);if(any(net.r1))r.tips.push(['r','เสี่ยงน้ำท่วม']);if(S.b.some(q=>q.type==='barracks'&&cdist(f,q)<4))r.tips.push(['r','ใกล้ค่ายทหารเกินไป'])}
-    if(type==='mine'){if(goldTown())r.tips.push(['g',`คนงานครบ ได้เงิน ${Math.round(mineGold())} ต่อการประชุม`]);r.tips.push(['g',`เหล็ก ${Math.round(mineIron())}`])}
+    if(type==='mine'){if(goldTown())r.tips.push(['g',`คนงานครบ ได้เงิน ${Math.round(mineGold())} ต่อรอบ`]);r.tips.push(['g',`เหล็ก ${Math.round(mineIron())}`])}
     if(type==='lumber'){const n=Math.min(100,Math.round(forest(f)/14*100));r.tips.push([n>50?'g':'r',`ป่าใกล้ๆ ${n}%`])}
     if(type==='granary'||type==='market')r.tips.push(walled(f)?['g','อยู่ในแนวป้องกัน']:['r','อยู่นอกแนวป้องกัน']);
     if(type==='herd'){const n=Math.round(pasture(f)*100);r.tips.push([n>60?'g':'r',`ทุ่งหญ้า ${n}%`])}
@@ -543,7 +543,7 @@ function ui(){
   set('sMoney',''+Math.floor(S.money),S.money<30);set('sInc',` ${S.inc<0?'−':'+'}${Math.abs(Math.round(S.inc*ROUND))}/รอบ`,S.inc<0);set('sWood',''+Math.floor(S.wood),S.wood<10);set('sFood',''+Math.round(food+S.missing),food+S.missing<pop*.6);
   set('sIron',''+Math.floor(S.iron));set('sGoods',''+Math.floor(S.goods));set('sStab',''+Math.round(S.stab),S.stab<35);set('sPop',`${pop} / ${S.b.reduce((a,b)=>a+(b.type==='house'?hc(b):0),0)}`,S.homeless>0);set('sIdle',''+(S.idle||0));set('sHap',''+Math.round(S.hap),S.hap<45);set('sArmy',`${soldiers()} (${Math.round(myPow())})`);
   set('cYear',`ปี ${Math.floor(year())}`);set('cEra',`ยุคที่ ${S.era+1} ${ERAS[S.era].n}`);set('cSeason',S.dryNow?'ภัยแล้ง':S.clock<RAIN?'ฤดูฝน':'ฤดูแล้ง');
-  $('cBar').style.width=S.clock/ROUND*100+'%';const left=Math.max(0,Math.ceil(ROUND-S.clock));set('cNext',S.over?'เล่นอิสระ':`ประชุมในอีก ${left/60|0}:${String(left%60).padStart(2,'0')}`);
+  $('cBar').style.width=S.clock/ROUND*100+'%';const left=Math.max(0,Math.ceil(ROUND-S.clock+(cDue()?0:ROUND)));set('cNext',S.over?'เล่นอิสระ':`ประชุมในอีก ${left/60|0}:${String(left%60).padStart(2,'0')}`);
   set('cRun',S.speed?`เวลาเดินอยู่ ${S.speed}x`:'หยุดเวลาอยู่');$('clock').classList.toggle('paused',!S.speed);$('callNow').hidden=$('mCall').hidden=S.over;set('play',S.speed?'หยุด':'เล่น');$('play').classList.toggle('on',!S.speed);set('spd',`${S.speed||last||1}x`);$('undo').hidden=!S.undo;document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('on',+b.dataset.speed===S.speed));
   const GO=GOALSET[S.era];GO.forEach(([,f],i)=>{if(!S.gl[i]&&f())S.gl[i]=1});const left3=GO.filter((_,i)=>!S.gl[i]).slice(0,3),dn=GO.length-GO.filter((_,i)=>!S.gl[i]).length;
   const gh=`<h3>สิ่งที่ควรทำ ${dn}/${GO.length}</h3><ul>`+(left3.map(([t],i)=>`<li class="${i?'':'now'}">${t}</li>`).join('')||'<li class="done">ทำครบทุกอย่างของยุคนี้แล้ว</li>')+'</ul>'+(S.res?`<p class="d">วิจัย ${TECH[S.res].n} ${S.res==='bomb'?`วันที่ ${Math.floor(S.bombD)}/500`:`${Math.min(100,Math.floor(S.rp/TCOST[TECH[S.res].e]*100))}%`}</p>`:'');
@@ -567,7 +567,7 @@ function info(){
   if(b.type==='barracks'){const g=garOf(S.at);P('',`แม่ทัพประจำการ ${g.c.n}`);P(g.v?'g':'d',`${spName(S.at)} ${Math.min(g.v,solIn(S.at))} จาก ${solIn(S.at)} หมวด${g.t?` · กำลังฝึก ${g.t}`:''}`)}
   if(b.type==='inn'){const o=innOver(),p=Math.round(innRisk()*100);P('g',`บ้านในระยะ 10 ช่องสุขขึ้น ขุนนางภักดีขึ้น`);P(o?'r':'d',`มี ${innsN()} แห่ง เมืองนี้รับได้ ${innMax()} แห่ง`);P(o||S.rare?'r':'d',S.rare?S.rmed?'โรคหายากกำลังหมดไป':'โรคหายากกำลังระบาด':`โอกาสเกิดโรคหายาก ${p}% ต่อรอบ`);if(S.rare&&!S.rmed)P('d','ปิดโรงเตี๊ยมทุกแห่ง หรือจ้างหมอจากแดนไกลในหน้าทรัพยากร')}
   if(b.type==='craft'||b.type==='craft2'){const w=craftW(b.type),q=WARE[w];P(b.on&&b.wk?'g':'r',`ได้${q[0]} ${(b.on&&b.wk&&!b.off?wRate(b)*ROUND:0).toFixed(0)} ต่อรอบ · ในคลัง ${Math.floor(S.wr[w])}`);P('d',`เมืองใช้แล้ว${q[4]}`)}
-  if(b.type==='mine'){const e=b.on&&!b.off?b.eff:0;if(goldTown())P(e?'g':'r',`<b>ขุดทองได้เงิน ${Math.round(mineGold(e))} ต่อการประชุม</b>`);P('',`ขุดเหล็กได้ ${Math.round(mineIron(e))} ต่อการประชุม`)}
+  if(b.type==='mine'){const e=b.on&&!b.off?b.eff:0;if(goldTown())P(e?'g':'r',`<b>ขุดทองได้เงิน ${Math.round(mineGold(e))} ต่อรอบ</b>`);P('',`ขุดเหล็กได้ ${Math.round(mineIron(e))} ต่อรอบ`)}
   if(b.type==='lumber')P('',`ป่ารอบๆ ${Math.min(100,Math.round(forest(b)/14*100))}%`);
   if(b.type==='baray')P('',`น้ำในอ่าง ${Math.round(b.lvl*100)}%`);
   const xb=b.type==='arena'?arInfo(b,P):b.type==='joy'?joyInfo(b,P):b.type==='palace'&&atHome()?(P('g',`${PLN[palLv()-1]} ระดับ ${palLv()} · ${palGT(palLv())}`),`<button id="palB" class="${palOK()?'on':''}">${palLv()>=6?'ดูวัง':palOK()?'อัปเกรดวังได้แล้ว':'อัปเกรดวัง'}</button>`):'';

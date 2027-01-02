@@ -43,7 +43,7 @@ const arPs=()=>[...new Set([...(arN()?[S.at||S.home]:[]),...parkedP().filter(p=>
 const arCost=()=>Math.round(90*(1+S.era*.6)*(1+S.infl));
 function arShow(b){const c=arCost();if(!b||b.type!=='arena'||S.money<c||!b.wk||!b.on||(b.er??-9)+2>S.round)return;pay(c);b.ev=S.total+45;b.er=S.round;S.mood+=3;const o=cul(herePeo());o.m=Math.min(100,o.m+6);note(`งานใหญ่ที่${B.arena.n} คน${PEO[herePeo()].n}ผูกพันกับคุณขึ้น`,'good');save()}
 function arRound(){let x=0;for(const p of arPs()){const o=cul(peoId(p));o.m=Math.min(100,o.m+2);if(ARK[arOf(p)[1]][0])x=1}if(x)S.exp=Math.min(.3,S.exp+.006)}
-function arInfo(b,P){const k=ARK[arOf()[1]];P('g',`${k[1]}${k[0]?' · '+k[0]:''}`);P('',`ความผูกพันของ${PEO[herePeo()].n} ${Math.round(cul(herePeo()).m)} ขึ้นรอบละ 2`);if(S.b.filter(q=>q.type==='arena').length>1)P('r','มีมากกว่าหนึ่งแห่ง ผลทั้งเมืองไม่เพิ่ม');const w=(b.er??-9)+2-S.round;return`<button id="arB" ${w>0||S.money<arCost()||!b.wk?'disabled':''}>${b.ev>S.total?'กำลังจัดงาน':w>0?`จัดงานได้อีกใน ${w} การประชุม`:`จัดงานใหญ่ (${arCost()})`}</button>`}
+function arInfo(b,P){const k=ARK[arOf()[1]];P('g',`${k[1]}${k[0]?' · '+k[0]:''}`);P('',`ความผูกพันของ${PEO[herePeo()].n} ${Math.round(cul(herePeo()).m)} ขึ้นรอบละ 2`);if(S.b.filter(q=>q.type==='arena').length>1)P('r','มีมากกว่าหนึ่งแห่ง ผลทั้งเมืองไม่เพิ่ม');const w=(b.er??-9)+2-S.round;return`<button id="arB" ${w>0||S.money<arCost()||!b.wk?'disabled':''}>${b.ev>S.total?'กำลังจัดงาน':w>0?`จัดงานได้อีกใน ${w} รอบ`:`จัดงานใหญ่ (${arCost()})`}</button>`}
 
 // ---------- วังตามยุค ----------
 const PLN=['ที่พำนักแรกเริ่ม','วังบนฐานหิน','วังหลวงสามชั้น','วังแบบผสม','ทำเนียบหลวง','ศูนย์ราชการสมัยใหม่'];

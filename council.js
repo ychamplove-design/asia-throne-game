@@ -89,10 +89,13 @@ function pickAgenda(){
   for(const id of ok){if(out.length>=max)break;const x=MATTERS[id];let c=null;if(x.cond){c=x.cond();if(!c)continue}take(id,typeof c==='string'?c:null,c&&c.v)}
   return out}
 function forceMax(){let f=3;const r=S.ruler;if(r.sick)f-=r.sick;if(S.reg==='anarchy')f--;if(S.reg==='constit'&&Math.max(...S.pow)>40)f--;return Math.max(1,f)}
+// ประชุมทุก CEV รอบ รอบที่ไม่มีประชุมผ่านไปเอง เล่นกับเพื่อนใช้เลขรอบเดียวกันเพื่อให้ประชุมพร้อมกัน
+const CEV=2,cDue=()=>NET.on?S.round%CEV===0:S.cR===undefined||S.round-S.cR>=CEV;
+function endRound(){if(cDue())return openCouncil();if(S.council||S.evt)return;S.undo=null;if(NET.on)netDone();else nextRound();if(!S.over)note('ขึ้นรอบใหม่แล้ว รอบนี้ไม่มีประชุม สร้างเมืองต่อได้เลย')}
 function openCouncil(){
   if(S.council||S.over||S.evt)return;
   const rep=[];for(const k in S.min)if(S.min[k].spy===1){S.min[k].spy=2;rep.push(k)}
-  S.undo=null;S.council={since:1,force:forceMax(),max:forceMax(),rep,m:pickAgenda()};select(null);setTool(null);closePanel();save();renderCouncil();
+  S.undo=null;S.cP=S.cR;S.cR=S.round;S.council={since:1,force:forceMax(),max:forceMax(),rep,m:pickAgenda()};select(null);setTool(null);closePanel();save();renderCouncil();
 }
 const needF=q=>S.ruler.fear===MATTERS[q.id].m?2:1;
 const optCost=o=>o[2]&&o[2].m<0?-o[2].m*(1+S.era*.6):0;
