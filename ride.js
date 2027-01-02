@@ -70,6 +70,7 @@ const RIDE=(()=>{
 const PACK=new Set(['camel','camel2','yak','donkey']),rideKey=(t,kind)=>kind==='carry'&&PACK.has(t)?'pack'+t:t;
 const dirOf=(dx,dy)=>Math.abs(dx)>=Math.abs(dy)?(dx>=0?0:1):dy>=0?2:3;
 function pickRide(w){w.rd='';if(w.nm||w.kind==='soldier')return w;if(w.kind==='raid'){if(!w.ox&&S.era<4)w.rd='horse';else if(w.str&&S.era>3)w.rd='truck';return w}
+  if(w.path&&w.path.some(k=>fld(k)))return w; // คันนาแคบ เดินเท้าและหาบของ
   w.rd=rideFor(w.kind);if(w.rd&&w.kind==='walk'){w.sp*=RSP[w.rd]||1;if(S.era>3)w.c=WARM[Math.random()*7|0]}else if(w.kind==='carry'){w.sp*=1+S.era*.06;if(w.rd==='truck')w.c=WARM[Math.random()*7|0]}return w}
 function mover(g,px,py,o,st){
   if(o.path&&o.rd===undefined)pickRide(o);if(!o.rd||!RN[o.rd])return person(g,px,py,o.kind,o.c,st,o.v);

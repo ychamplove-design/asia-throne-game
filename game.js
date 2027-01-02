@@ -70,8 +70,12 @@ const under=(v,k)=>v===7?2:v===4?1:v===6?5:v===5?(S.T[k]===1?0:2):0; // รื�
 function eff(type,x,y){if(!inMap(x,y))return type;const k=I(x,y);
   if(type==='road'||type==='bridge')return S.T[k]===1||wetG(k)?'bridge':'road';
   return type==='canal'&&S.G[k]===1?'bridge':type}
-function bfs(starts){const d=new Int16Array(N*N).fill(-1),q=[];for(const k of starts)if(isRoad(k)&&d[k]<0){d[k]=0;q.push(k)}
-  for(let h=0;h<q.length;h++){const k=q[h],x=k%N,y=k/N|0;for(const[a,b]of D4)if(inMap(x+a,y+b)){const m=I(x+a,y+b);if(d[m]<0&&isRoad(m)){d[m]=d[k]+1;q.push(m)}}}return d}
+// คันนา: ช่องริมของนาเดินได้ แต่ใช้ไปนาและกลับจากนาเท่านั้น ไม่ใช่ทางลัดของคนอื่น
+const fld=k=>net.fld&&net.fld[k];
+// fm: 0 เฉพาะถนน 1 ปลายทางรับของจากนา 2 ปลายทางคือนา (d คือระยะจากปลายทางออกไป)
+const canStep=(k,m,fm)=>isRoad(m)?isRoad(k)||fm===2:fm>0&&!!fld(m)&&(!!fld(k)||fm===1);
+function bfs(starts,fm=0){const d=new Int16Array(N*N).fill(-1),q=[];for(const k of starts)if((isRoad(k)||fm&&fld(k))&&d[k]<0){d[k]=0;q.push(k)}
+  for(let h=0;h<q.length;h++){const k=q[h],x=k%N,y=k/N|0;for(const[a,b]of D4)if(inMap(x+a,y+b)){const m=I(x+a,y+b);if(d[m]<0&&canStep(k,m,fm)){d[m]=d[k]+1;q.push(m)}}}return d}
 // แนวที่ผู้บุกรุกผ่านไม่ได้: แม่น้ำ กำแพง และประตู
 const barrier=k=>S.G[k]!==5&&(S.T[k]===1||S.G[k]>=3);
 // คลองที่มีน้ำข้ามได้ แต่ช้ากว่าเดินบนบก 10 เท่า
@@ -81,7 +85,7 @@ const delay=w=>w.path.slice(Math.max(0,Math.floor(w.p)),-1).reduce((n,k)=>n+wade
 // คำนวณเครือข่ายใหม่ทุกครั้งที่ผังเมืองเปลี่ยน
 function recalc(){
   netV++;net={occ:new Int32Array(N*N),river:new Uint8Array(N*N),bar:new Uint8Array(N*N),n2:new Uint8Array(N*N),b2:new Uint8Array(N*N),r1:new Uint8Array(N*N),n5:new Uint8Array(N*N),out:new Uint8Array(N*N)};
-  for(const b of S.b)for(const k of cells(b))net.occ[k]=b.id;
+  net.fld=new Uint8Array(N*N);for(const b of S.b)cells(b).forEach(k=>{net.occ[k]=b.id;if(b.type==='farm'){const i=k%N-b.x,j=(k/N|0)-b.y;if(i!==1||j!==1)net.fld[k]=1+i+j*3}});
   const flow=(arr,st)=>{const q=[...st];for(let h=0;h<q.length;h++){const k=q[h],x=k%N,y=k/N|0;for(const[a,b]of D4)if(inMap(x+a,y+b)){const m=I(x+a,y+b);if(wetG(m)&&!arr[m]){arr[m]=1;q.push(m)}}}};
   const riv=[],bar=[];S.T.forEach((t,k)=>{if(t===1)riv.push(k)});
   for(const b of S.b)if(b.type==='baray')bar.push(...cells(b));
@@ -92,15 +96,15 @@ function recalc(){
   for(let k=0;k<N*N;k++){if(net.river[k]){paint(net.n2,k,2);paint(net.n5,k,5)}if(net.bar[k]){paint(net.b2,k,2);paint(net.n5,k,5)}}
   const q=[];for(let i=0;i<N;i++)for(const k of[I(i,0),I(i,N-1),I(0,i),I(N-1,i)])if(!net.out[k]&&!barrier(k)){net.out[k]=1;q.push(k)}
   for(let h=0;h<q.length;h++){const x=q[h]%N,y=q[h]/N|0;for(const[a,b]of D4)if(inMap(x+a,y+b)){const m=I(x+a,y+b);if(!net.out[m]&&!barrier(m)){net.out[m]=1;q.push(m)}}}
-  dist={};const pal=S.b.find(b=>b.type==='palace');const reach=net.pal=bfs(adj(pal.x,pal.y,4));
-  for(const b of S.b){b.on=b===pal||adj(b.x,b.y,B[b.type].s).some(k=>reach[k]>=0);if(b.on&&b.type!=='house'&&!B[b.type].deco)dist[b.id]=bfs(adj(b.x,b.y,B[b.type].s))}
+  dist={};const pal=S.b.find(b=>b.type==='palace');const reach=net.pal=bfs(adj(pal.x,pal.y,4)),rf=net.rf=new Int16Array(N*N).fill(-1);{const q=[];reach.forEach((v,k)=>{if(v>=0)q.push(k)});bfs(q,1).forEach((v,k)=>{if(v>=0)rf[k]=v})}
+  for(const b of S.b){b.on=b===pal||adj(b.x,b.y,B[b.type].s).some(k=>(b.type==='farm'?rf:reach)[k]>=0);if(b.on&&b.type!=='house'&&!B[b.type].deco)dist[b.id]=bfs(adj(b.x,b.y,B[b.type].s),b.type==='farm'?2:1)}
   for(const h of S.b)if(h.type==='house')h.sup=S.b.filter(m=>(m.type==='market'||m===pal)&&h.on&&m.on).map(m=>[m.id,dTo(h,m),cdist(h,m)]).filter(a=>a[1]>=0&&(a[1]<=24||a[2]<=14)).sort((a,b)=>a[1]-b[1]).map(a=>a[0]);
   assign();traffic();reroute();if(!auQ)drawGround();viewT=0;dirty=false;
 }
 const byId=id=>S.b.find(b=>b.id===id);
-function dTo(a,to){const d=dist[to.id];if(!d)return-1;let m=-1;for(const k of adj(a.x,a.y,B[a.type].s))if(d[k]>=0&&(m<0||d[k]<m))m=d[k];return m}
-function path(a,to){const d=dist[to.id];if(!d)return null;let c=-1;for(const k of adj(a.x,a.y,B[a.type].s))if(d[k]>=0&&(c<0||d[k]<d[c]))c=k;if(c<0)return null;
-  const p=[c];while(d[c]>0){const x=c%N,y=c/N|0;let nx=-1;for(const[i,j]of D4)if(inMap(x+i,y+j)&&d[I(x+i,y+j)]===d[c]-1){nx=I(x+i,y+j);break}if(nx<0)break;c=nx;p.push(c)}return p}
+function dTo(a,to){const d=dist[to.id];if(!d)return-1;let m=-1;for(const k of adj(a.x,a.y,B[a.type].s))if(d[k]>=0&&(a.type==='farm'||isRoad(k))&&(m<0||d[k]<m))m=d[k];return m}
+function path(a,to){const d=dist[to.id];if(!d)return null;let c=-1;const fm=to.type==='farm'?2:1;for(const k of adj(a.x,a.y,B[a.type].s))if(d[k]>=0&&(a.type==='farm'||isRoad(k))&&(c<0||d[k]<d[c]))c=k;if(c<0)return null;
+  const p=[c];while(d[c]>0){const x=c%N,y=c/N|0;let nx=-1;for(const[i,j]of D4)if(inMap(x+i,y+j)&&d[I(x+i,y+j)]===d[c]-1&&canStep(I(x+i,y+j),c,fm)){nx=I(x+i,y+j);break}if(nx<0)break;c=nx;p.push(c)}return p}
 const ONE=['granary','market','hospital','temple']; // มีคน 1 คนก็เปิดให้บริการเต็มที่
 // ทำไมคนไม่เพิ่ม ทั้งที่บ้านยังว่าง
 const empties=()=>S.b.reduce((a,b)=>a+(b.type==='house'&&b.on?Math.max(0,hc(b)-b.pop):0),0);
@@ -272,7 +276,7 @@ function canPlace(type0,x,y,gift){
   if(r.ok&&type==='mine'&&!nearT({type,x,y},4,3))no('ต้องอยู่ห่างเนินไม่เกิน 3 ช่อง');
   if(r.ok&&(type==='port'||type==='yard')&&!nearT({type,x,y},1,1))no('ต้องติดน้ำ');
   if(r.ok&&!d.line&&(!gift||gift==='mv')){const f={type,x,y},c=cells(f),a=adj(x,y,d.s),any=q=>c.some(k=>q[k]);
-    if(!d.deco)r.tips.push(a.some(isRoad)?['g','ติดถนน']:['r','ยังไม่ติดถนน']);
+    if(!d.deco)r.tips.push(a.some(isRoad)?['g','ติดถนน']:type==='farm'&&a.some(k=>net.rf[k]>=0)?['g','ติดคันนา เดินถึงได้']:['r','ยังไม่ติดถนน']);
     if(type==='farm'){r.tips.push(any(net.n2)||any(net.b2)?['g','มีน้ำ']:['r','ไม่มีน้ำ']);if(any(net.r1))r.tips.push(['r','เสี่ยงน้ำท่วม']);const p=Math.round((fert(f)-1)*100);if(p)r.tips.push(['g',`ที่ลุ่ม +${p}%`])}
     if(type==='port'||type==='yard'){const q=dockOf(f);r.tips.push(q&&q.n>2?['g','น้ำลึกพอให้เรือใหญ่จอด']:['r','น้ำแคบ เรือจอดได้น้อย'])}
     if(type==='inn'){const n=S.b.filter(b=>b.type==='inn').length+1,m=innMax();r.tips.push(n>m?['r',`เกินที่เมืองรับได้ (${m} แห่ง) เสี่ยงโรคหายาก`]:['g',`เมืองรับได้ ${m} แห่ง`])}
@@ -358,7 +362,7 @@ function drawGround(){
   const isR=(x,y)=>inMap(x,y)&&isRoad(I(x,y)),L=[];
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const k=I(x,y),px=OX+(x-y)*16,py=(x+y)*8,t=S.T[k],r=h2(x,y),G=S.G[k],bd=net.occ[k]&&byId(net.occ[k]);
     if(bd){const same=(a,b)=>inMap(a,b)&&net.occ[I(a,b)]===bd.id,m=mask(x,y,same);
-      if(bd.type==='farm'){const w=waterOf(bd);put(CART.farm(m,bd.flood>0?'flood':w<.3?'dry':!bd.wk||!bd.on?'idle':stage,r),px,py)}
+      if(bd.type==='farm'){const w=waterOf(bd);let pm=0;for(let s=0;s<4;s++){const[a,b]=D4[s];if(m>>s&1&&inMap(x+a,y+b)&&byId(net.occ[I(x+a,y+b)])?.type==='farm')pm|=1<<s}put(CART.farm(m,bd.flood>0?'flood':w<.3?'dry':!bd.wk||!bd.on?'idle':stage,r,pm),px,py)}
       else if(bd.type==='baray')put(CART.pond(m,bd.lvl>.6?2:bd.lvl>.2?1:0,r),px,py);
       else if(t!==4)put(CART.yard(m,bio,r),px,py)}
     if(S.Z[k]&&!bd&&!G)for(let s=0;s<4;s++){const[a,b]=D4[s];if(!inMap(x+a,y+b)||S.Z[I(x+a,y+b)]!==S.Z[k])edge(gg,px,py,s,ZC[S.Z[k]]);if(!s)PX(gg,px-1,py+7,ZC[S.Z[k]],2,1)}
@@ -371,7 +375,7 @@ function resize(){{const[a,b]=OM();Z=Math.max(Z,innerWidth/(HX+a)/2,innerHeight/
 function center(x,y){cam.x=(x-y)*16-innerWidth/Z/2;cam.y=(x+y)*8-innerHeight/Z/2}
 function blit(n,x,y,fl,a,dz=0){const s=SP(n,styleNow(),S.era),[px,py0]=scr(x,y),py=py0-dz;if(px<-150||py<-90||px>CW+150||py>CH+150)return;g.globalAlpha=a||1;
   if(fl){g.save();g.translate(Math.round(px),0);g.scale(-1,1);g.drawImage(s.c,-s.ax,Math.round(py)-s.ay,s.w,s.h);g.restore()}else g.drawImage(s.c,Math.round(px)-s.ax,Math.round(py)-s.ay,s.w,s.h);g.globalAlpha=1}
-function wpos(w){const p=Math.max(0,Math.min(w.path.length-1,w.p)),i=Math.floor(p),f=p-i,a=w.path[i],b=w.path[Math.min(i+1,w.path.length-1)];return[(a%N)+((b%N)-(a%N))*f+.5,(a/N|0)+((b/N|0)-(a/N|0))*f+.5]}
+function wpos(w){const p=Math.max(0,Math.min(w.path.length-1,w.p)),i=Math.floor(p),f=p-i,a=w.path[i],b=w.path[Math.min(i+1,w.path.length-1)],o=(k,y)=>{const v=w.kind!=='raid'&&fld(k);return(y?k/N|0:k%N)+.5+(v?((y?(v-1)/3|0:(v-1)%3)-1)*.48:0)},x=o(a),y=o(a,1);return[x+(o(b)-x)*f,y+(o(b,1)-y)*f]}
 let frame=0;
 const TREES={tropic:['palm','oak','oak','oak','palm'],temperate:['oak','pine','oak','birch','pine'],steppe:['birch','pine','birch','oak','birch'],desert:['palm','palm','oak','palm','birch']};
 const treeOf=(x,y)=>{const r=h2(x,y);return TREES[bioNow()][r%5]+(r/5|0)%3};
@@ -464,7 +468,7 @@ function problem(b){
   if(b.type==='palace'||b.type==='estate'||b.type==='baray'||B[b.type].deco)return null;
   if(b.off)return null;
   if(b.ill>0&&b.pop){const w=ILLWHY[b.illC],c=curing(b);return{k:'ill',sev:c?2:4,t:`มีคนป่วยย่าน${zone(b)}`,why:c?'กำลังรักษาอยู่ อีกไม่นานจะหาย':`สาเหตุ: ${w[0]} ถ้าไม่รักษาจะมีคนตาย`,fix:c?'รอให้หายได้เลย':w[1]}}
-  if(!b.on)return{k:'road',sev:3,t:`${n}ไม่มีถนนถึงวัง`,why:'คนและข้าวเดินทางไปไม่ถึง อาคารจึงไม่ทำงาน',fix:'ลากถนนจากอาคารไปต่อกับถนนของวัง'};
+  if(!b.on)return{k:'road',sev:3,t:`${n}ไม่มีถนนถึงวัง`,why:'คนและข้าวเดินทางไปไม่ถึง อาคารจึงไม่ทำงาน',fix:b.type==='farm'?'ลากถนนมาที่นา หรือย้ายนาไปติดกับนาที่มีทางอยู่แล้ว':'ลากถนนจากอาคารไปต่อกับถนนของวัง'};
   if(b.flood>0)return{k:'flood',sev:2,t:`น้ำท่วม${n}`,why:'อยู่ติดแม่น้ำ น้ำเอ่อถึงในฤดูฝน',fix:'รอน้ำลด ครั้งหน้าวางให้ห่างแม่น้ำอย่างน้อย 2 ช่อง'};
   if(b.type==='house'&&b.pop&&b.hunger>8){
     if(!b.sup||!b.sup.length)return{k:'food',sev:4,t:'บ้านอยู่ไกลตลาด คนกำลังหิว',why:'ไม่มีตลาดหรือวังในระยะ 14 ช่อง',fix:'สร้างตลาดติดถนนใกล้บ้านกลุ่มนี้'};

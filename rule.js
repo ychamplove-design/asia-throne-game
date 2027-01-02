@@ -54,7 +54,7 @@ const lvCap=()=>S.b.reduce((a,b)=>a+(b.type==='house'?(b.hl||0)*2:0),0);
 const roadCap=k=>34*(1+S.era*.35)*(S.P[k]?3:1);
 function traffic(){
   net.load=new Float32Array(N*N);const W=S.b.filter(b=>b.from&&b.from.length&&b.wk),R=[];
-  for(const w of W)for(const id of w.from){const h=byId(id),p=h&&path(h,w);if(!p)continue;R.push([w,p]);for(const k of p)net.load[k]+=w.wk/w.from.length}
+  for(const w of W)for(const id of w.from){const h=byId(id),p=h&&path(h,w);if(!p)continue;R.push([w,p]);for(const k of p)if(isRoad(k))net.load[k]+=w.wk/w.from.length}
   for(const w of W)w.jam=0;for(const[w,p]of R){let m=0;for(const k of p)m=Math.max(m,net.load[k]/roadCap(k));w.jam=Math.max(w.jam,Math.min(.3,Math.max(0,m-1)*.3))}}
 function jamAlert(){if(!net.load)return null;const W=S.b.filter(b=>b.jam>.04);if(W.length<2)return null;let m=0,at=0;net.load.forEach((v,k)=>{const r=v/roadCap(k);if(r>m){m=r;at=k}});
   return{k:'road',sev:1,t:`ถนนแออัด ${W.length} อาคารงานช้าลง`,why:`มีคนเดินผ่านจุดนี้ ${Math.round(net.load[at])} คน ถนนรับได้ ${Math.round(roadCap(at))}`,fix:'ลากถนนใหญ่ทับตรงนี้ หรือย้ายที่ทำงานไปใกล้บ้าน',at:[[at%N,at/N|0,1]]}}
