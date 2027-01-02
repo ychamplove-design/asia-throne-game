@@ -31,37 +31,37 @@ function initWorld(){
 const news=(t,c)=>{S.news.unshift(`${Math.floor(year())}: ${t}`);S.news.length=Math.min(30,S.news.length);if(c)note(t,c)};
 function transfer(p,to){const from=S.own[p];if(from===to)return;if(!NAT[from].eu)S.last[p]=from;if(from===S.civ)loseTown(p);S.own[p]=to;delete S.pb[p];if(to===S.civ)regainTown(p);
   if(to!==S.civ&&!S.nat[to])addNat(to);if(to!==S.civ)S.nat[to].dead=0;
-  if(from!==S.civ&&!provs(from).length){S.nat[from].dead=1;S.nat[from].war=S.nat[from].tr=S.nat[from].ally=0;news(`${NAT[from].n}สิ้นชาติ`)}}
-function declareWar(n,mine){const o=S.nat[n];if(!o||o.dead||o.war)return;o.war=1;o.tr=0;o.ally=0;o.t=Math.min(o.t,8);if(mine)for(const m in S.nat)if(m!==n)trust(m,S.nat[m].war?0:-5);news(mine?`คุณเปิดศึกกับ${NAT[n].n}`:`${NAT[n].n}ประกาศสงครามกับคุณ`,'bad')}
-function makePeace(n){const o=S.nat[n];if(!o)return;o.war=0;o.t=Math.max(o.t,25);o.calm=S.round+8;news(`สงบศึกกับ${NAT[n].n}แล้ว`,'good')}
+  if(from!==S.civ&&!provs(from).length){S.nat[from].dead=1;S.nat[from].war=S.nat[from].tr=S.nat[from].ally=0;news(`${NAT[from].n}สิ้นชาติ`)}netTake(p,from,to)}
+function declareWar(n,mine){const o=S.nat[n];if(!o||o.dead||o.war)return;o.war=1;o.tr=0;o.ally=0;o.t=Math.min(o.t,8);if(mine)for(const m in S.nat)if(m!==n)trust(m,S.nat[m].war?0:-5);news(mine?`คุณเปิดศึกกับ${NAT[n].n}`:`${NAT[n].n}ประกาศสงครามกับคุณ`,'bad');if(hum(n)&&!NET.q)nSend(n,{t:'war'})}
+function makePeace(n){const o=S.nat[n];if(!o)return;o.war=0;o.t=Math.max(o.t,25);o.calm=S.round+8;if(hum(n)&&!NET.q)nSend(n,{t:'peace'});news(`สงบศึกกับ${NAT[n].n}แล้ว`,'good')}
 function worldTick(){
   const y=year();
-  for(const n in S.nat){const o=S.nat[n];if(o.dead)continue;if(!provs(n).length&&!NAT[n].eu){o.dead=1;continue}o.pow+=(targetPow(n)-o.pow)*.25;if(!o.war){const base=(o.ally?58:o.tr?46:33)-NAT[n].agg*(S.flags.bandung?8:22);o.t+=(base-o.t)*.04}if(S.nukes)trust(n,-1.5)}
+  for(const n in S.nat){const o=S.nat[n];if(o.dead)continue;if(!provs(n).length&&!NAT[n].eu){o.dead=1;continue}if(hum(n))continue;o.pow+=(targetPow(n)-o.pow)*.25;if(!o.war){const base=(o.ally?58:o.tr?46:33)-NAT[n].agg*(S.flags.bandung?8:22);o.t+=(base-o.t)*.04}if(S.nukes)trust(n,-1.5)}
   // ชาติใหม่เกิดเมื่อเงื่อนไขครบ
-  RISE.forEach((r,i)=>{if(y<r[0]||S.rise[i])return;S.rise[i]=1;if(y-r[0]>30)return;const free=r[2].filter(p=>S.own[p]!==S.civ&&!NAT[S.own[p]].eu&&(!r[3]||r[3].includes(S.own[p])));if(!free.length||(S.nat[r[1]]&&S.nat[r[1]].dead))return;
+  RISE.forEach((r,i)=>{if(y<r[0]||S.rise[i])return;S.rise[i]=1;if(hum(r[1])||NET.on&&!NET.host)return;if(y-r[0]>30)return;const free=r[2].filter(p=>S.own[p]!==S.civ&&!hum(S.own[p])&&!NAT[S.own[p]].eu&&(!r[3]||r[3].includes(S.own[p])));if(!free.length||(S.nat[r[1]]&&S.nat[r[1]].dead))return;
     free.forEach(p=>transfer(p,r[1]));S.nat[r[1]].k0=provs(r[1]).length;S.nat[r[1]].pow=targetPow(r[1]);news(r[4],'info')});
   // สงครามระหว่างชาติอื่น
   const live=Object.keys(S.nat).filter(n=>alive(n)&&!NAT[n].eu&&n!=='free');
-  for(const n of live){const a=NAT[n].agg*(n==='mongol'&&S.era>0?.3:1)*(S.flags.bandung?.35:1)*(S.era>=5?.45:1);if(R01()>a*.42||S.wars.some(w=>w.a===n)||S.wars.length>5)continue;
-    const c=neighborsOf(n).filter(m=>m!==S.civ&&!NAT[m].eu&&alive(m));if(!c.length)continue;const b=c.sort((p,q)=>S.nat[p].pow-S.nat[q].pow)[R01()<.7?0:c.length-1];S.wars.push({a:n,b,left:2+(R01()*3|0)});news(`${NAT[n].n}ยกทัพตี${NAT[b].n}`)}
-  for(const w of S.wars){w.left--;if(!alive(w.a)||!alive(w.b)){w.left=0;continue}
+  if(!NET.on||NET.host)for(const n of live){if(hum(n))continue;const a=NAT[n].agg*(n==='mongol'&&S.era>0?.3:1)*(S.flags.bandung?.35:1)*(S.era>=5?.45:1);if(R01()>a*.42||S.wars.some(w=>w.a===n)||S.wars.length>5)continue;
+    const c=neighborsOf(n).filter(m=>m!==S.civ&&!hum(m)&&!NAT[m].eu&&alive(m));if(!c.length)continue;const b=c.sort((p,q)=>S.nat[p].pow-S.nat[q].pow)[R01()<.7?0:c.length-1];S.wars.push({a:n,b,left:2+(R01()*3|0)});news(`${NAT[n].n}ยกทัพตี${NAT[b].n}`)}
+  if(!NET.on||NET.host)for(const w of S.wars){w.left--;if(!alive(w.a)||!alive(w.b)){w.left=0;continue}
     const front=provs(w.b).filter(p=>[...ADJ[p]].some(q=>S.own[q]===w.a));if(front.length&&R01()<cityOdds(w)){const p=front.includes(w.p)?w.p:rnd(front);transfer(p,w.a);news(`${NAT[w.a].n}ยึด${PROV[p][0]}จาก${NAT[w.b].n}`)}
     w.st=w.p&&S.own[w.p]===w.b&&w.fw!=='b'?1:0;delete w.fw;S.nat[w.a].pow*=.95;S.nat[w.b].pow*=.93}
   S.wars=S.wars.filter(w=>w.left>0);
   // เพื่อนบ้านที่ไม่ไว้ใจคุณ
-  if(S.round>4)for(const n of neighborsOf(S.civ)){const o=S.nat[n];if(!o||o.war||o.ally||o.dead||NAT[n].eu||n==='free'||(o.calm||0)>S.round)continue;if(o.t<24&&R01()<hm('agg')*Math.max(.08,NAT[n].agg)*(S.nukes?.05:.35)&&!S.evq.some(e=>e.act==='demand'))S.evq.push({k:'dyn',t:`คำขู่จาก${NAT[n].n}`,s:`ทูตของ${NAT[n].n}วางดาบลงบนพื้นห้องโถง เขาขอบรรณาการ และให้เวลาคุณตอบก่อนพระอาทิตย์ตก`,o:[['จ่าย',{m:-140,nt:14,h:-3}],['ชวนเขานั่งกินข้าวก่อน',{f:-20,nt:7}],['ปฏิเสธ',null]],act:'demand',n,pic:'mongolenvoy'})}
+  if(S.round>4)for(const n of neighborsOf(S.civ)){const o=S.nat[n];if(!o||hum(n)||o.war||o.ally||o.dead||NAT[n].eu||n==='free'||(o.calm||0)>S.round)continue;if(o.t<24&&R01()<hm('agg')*Math.max(.08,NAT[n].agg)*(S.nukes?.05:.35)&&!S.evq.some(e=>e.act==='demand'))S.evq.push({k:'dyn',t:`คำขู่จาก${NAT[n].n}`,s:`ทูตของ${NAT[n].n}วางดาบลงบนพื้นห้องโถง เขาขอบรรณาการ และให้เวลาคุณตอบก่อนพระอาทิตย์ตก`,o:[['จ่าย',{m:-140,nt:14,h:-3}],['ชวนเขานั่งกินข้าวก่อน',{f:-20,nt:7}],['ปฏิเสธ',null]],act:'demand',n,pic:'mongolenvoy'})}
   // สงครามที่ติดกับคุณค่อยๆ ล้า
-  for(const n in S.nat)if(S.nat[n].war&&alive(n)&&R01()<.12&&S.nat[n].pow<myPow()*3){S.evq.push({k:'dyn',t:'ขอสงบศึก',s:`${NAT[n].n}เหนื่อยล้าแล้ว ทหารสองฝ่ายเริ่มแลกเกลือกันตอนกลางคืน เขาเสนอให้หยุด`,o:[['ตกลงหยุดยิง',{peace:1,h:5}],['เรียกค่าเสียหาย',{m:150,peace:1,nt:-10}],['รบต่อ',{P:[[1,3]]}]],n,pic:'peace'})}
+  for(const n in S.nat)if(S.nat[n].war&&!hum(n)&&alive(n)&&R01()<.12&&S.nat[n].pow<myPow()*3){S.evq.push({k:'dyn',t:'ขอสงบศึก',s:`${NAT[n].n}เหนื่อยล้าแล้ว ทหารสองฝ่ายเริ่มแลกเกลือกันตอนกลางคืน เขาเสนอให้หยุด`,o:[['ตกลงหยุดยิง',{peace:1,h:5}],['เรียกค่าเสียหาย',{m:150,peace:1,nt:-10}],['รบต่อ',{P:[[1,3]]}]],n,pic:'peace'})}
   // ยุโรป
-  const eu=(id,ch)=>{if(R01()>ch)return;const c=Object.keys(S.own).filter(p=>S.own[p]!==S.civ&&!NAT[S.own[p]].eu&&!['kaif','zhong','linan','hugu','kara','lhasa','kama','kyo'].includes(p)&&(id==='russia'?['kip','volga','sama','urge','kash','baik','manch'].includes(p):!['kip','volga','kash','baik','altai','xing','gansu'].includes(p)));if(!c.length)return;
+  const eu=(id,ch)=>{if(R01()>ch||NET.on&&!NET.host)return;const c=Object.keys(S.own).filter(p=>S.own[p]!==S.civ&&!hum(S.own[p])&&!NAT[S.own[p]].eu&&!['kaif','zhong','linan','hugu','kara','lhasa','kama','kyo'].includes(p)&&(id==='russia'?['kip','volga','sama','urge','kash','baik','manch'].includes(p):!['kip','volga','kash','baik','altai','xing','gansu'].includes(p)));if(!c.length)return;
     const p=c.sort((a,b)=>S.nat[S.own[a]].pow-S.nat[S.own[b]].pow)[R01()*Math.min(5,c.length)|0];transfer(p,id);news(`${NAT[id].n}ยึด${PROV[p][0]}`)};
   if(S.era===2){eu(y<1600?'port':'dutch',.1);S.euro+=.4}
   if(S.era===3){eu('brit',.42);eu('france',.25);eu('russia',.28);eu('dutch',.08);S.euro+=1.1-Math.min(1,techCount(3)*.12)}
-  if(S.era>=4){S.euro=Math.max(0,S.euro-2);if(y>1945&&R01()<.6)freeColonies(3)}
+  if(S.era>=4){S.euro=Math.max(0,S.euro-2);if(y>1945&&R01()<.6&&(!NET.on||NET.host))freeColonies(3)}
   if(S.era===3&&S.euro>=70&&!S.flags.gun70){S.flags.gun70=1;gunboat()}
   if(S.debt>0){S.debt*=1.03;if(S.debt>3000*(1+S.era)&&R01()<.3){S.euro+=8;S.stab-=5;note('เจ้าหนี้ต่างชาติส่งคนมานั่งในกรมศุลกากรของคุณ','bad')}}
   // ดินแดนของคุณ
-  for(const p of provs(S.civ)){if(p===S.home)continue;const far=S.reg==='emperor'||S.reg==='unitary'?1.6:1;const risk=(.05+(55-S.hap)*.003)*far*occRisk(p)*garRisk(p)*(S.pb[p]&&S.pb[p].fort?.4:1)*(S.last[p]&&S.last[p]!==S.civ?1.5:.7);
+  for(const p of provs(S.civ)){if(p===S.home)continue;const far=S.reg==='emperor'||S.reg==='unitary'?1.6:1;const risk=(.05+(55-S.hap)*.003)*far*distK(p)*occRisk(p)*garRisk(p)*(S.pb[p]&&S.pb[p].fort?.4:1)*(S.last[p]&&S.last[p]!==S.civ?1.5:.7);
     if(R01()<risk&&provs(S.civ).length>1){const to=S.last[p]&&S.last[p]!==S.civ?S.last[p]:PROV[p][3]!==S.civ?PROV[p][3]:'free';if(provs(S.civ).length>2||S.stab<50){transfer(p,to);S.stab-=6;news(`${PROV[p][0]}แยกตัวออกจากคุณ`,'bad')}}}
   if(S.flags.bomb&&S.era===5&&!S.aiNuke&&R01()<.25){const n=live.filter(m=>S.nat[m].t<45).sort((a,b)=>S.nat[b].pow-S.nat[a].pow)[0];if(n){S.aiNuke=n;news(`${NAT[n].n}ทดลองระเบิดนิวเคลียร์สำเร็จ`,'bad')}}
 }
@@ -80,8 +80,8 @@ const myPow=()=>homeSol()*spK(allSrc())*(1+M('def')+M('atk')*.5+S.exp)*(1+S.era*
 const atkPow=n=>n*(1+M('atk')+S.exp)*(1+S.era*.2)*(has('supply')?1:.85);
 const provDef=p=>{const n=S.own[p],o=S.nat[n];return Math.round((o?o.pow:8)/Math.sqrt(Math.max(1,provs(n).length))*.75+4)};
 function reach(p){if(provs(S.civ).some(q=>ADJ[q].has(p)))return true;if(!has('port'))return false;const r=10+6*['junk','compass','treasure','galleon','iron','diesel','carrier'].filter(t=>S.tech[t]).length;return provs(S.civ).some(q=>Math.hypot(PROV[q][1]-PROV[p][1],PROV[q][2]-PROV[p][2])<r)}
-function sendOp(p,n){const sea=bySea(p)?1:0;if(!S.nat[S.own[p]].war)declareWar(S.own[p],true);pay(n*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))));S.ops.push(sortie(setMarch({to:p,n,src:takeSrc(n),t:0,sea},march(p,null,sea))));note(`ทัพ ${n} หมวดออกเดินทางไป${PROV[p][0]}`)}
-function opsTick(dt){warFields();for(const o of S.ops){o.t+=dt;if(meet(o,!autoBattle&&!S.autoB)||o.t<o.dur)continue;if(o.back){o.end=1;continue}const manual=!autoBattle&&!S.autoB;if(manual&&S.battle)continue;if(o.sea){seaArrive(o,manual);continue}o.end=1;if(S.own[o.to]===S.civ)continue;const t=o.sg?siegeStep(o):'';if(t)news(t,'info');if(manual)opBattle(o,t);else opAuto(o.to,o.n,o.foe,o.ci,o.src)}
+function sendOp(p,n){const sea=bySea(p)?1:0;if(!S.nat[S.own[p]].war)declareWar(S.own[p],true);pay(n*6*(1+S.era*.5)*(1-Math.min(.6,M('cheap'))));S.ops.push(sortie(setMarch({to:p,n,src:takeSrc(n),t:0,sea},march(p,null,sea))));note(`ทัพ ${n} หมวดออกเดินทางไป${PROV[p][0]}`);if(hum(S.own[p]))nSend(S.own[p],{t:'atk',p,d:S.ops[S.ops.length-1].dur})}
+function opsTick(dt){warFields();for(const o of S.ops){o.t+=dt;if(meet(o,!autoBattle&&!S.autoB)||o.t<o.dur)continue;if(o.back){o.end=1;continue}if(netOp(o))continue;const manual=!autoBattle&&!S.autoB;if(manual&&S.battle)continue;if(o.sea){seaArrive(o,manual);continue}o.end=1;if(S.own[o.to]===S.civ)continue;const t=o.sg?siegeStep(o):'';if(t)news(t,'info');if(manual)opBattle(o,t);else opAuto(o.to,o.n,o.foe,o.ci,o.src)}
   S.ops=S.ops.filter(o=>!o.end)}
 function opAuto(p,k,foe,ci,src){const b={ci:ci||(S.com[0]&&S.com[0].id),src},a=atkPow(k)*spK(src)*(.8+R01()*.4)*comAtk(b),d=(foe||provDef(p))*(fortified(p)?1.12:1)*(.8+R01()*.4),win=a>d,t=comResult({...b,turn:1},win);if(t)note(t);const loss=Math.round(k*(win?Math.min(.5,d/a*.45):.65));garLoss(src,k,loss);opEnd(p,win,loss)}
 function opEnd(p,win,loss){const n=S.own[p];
@@ -111,9 +111,9 @@ function openPanel(p){panel=p;$('panel').hidden=false;renderPanel()}
 function closePanel(){panel=null;MT.run=MT.back=false;MT.sel=MT.tab=null;$('panel').hidden=true;$('panel').innerHTML=''}
 const btn=(a,t,dis,cls='')=>`<button data-a="${a}" class="${cls}" ${dis?'disabled':''}>${t}</button>`;
 function renderPanel(){
-  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog,garr:pGar,near:pNear,save:pSave,folk:pFolk}[panel];
+  if(!panel)return;const el=$('panel'),sc=el.scrollTop,F={map:pMap,tech:pTech,gov:pGov,fam:pFam,bank:pBank,snd:pSnd,city:pCity,auto:pAuto,log:pLog,garr:pGar,near:pNear,save:pSave,folk:pFolk,ware:pWare,link:pLink,pal:pPal,heart:pHeart,metro:pMetro,net:pNet}[panel];
   el.innerHTML=`<div class="sheet ${panel==='near'?'small':'wide'}${panel==='map'?' mapw':''}"><div class="in"><button class="x" data-a="close">ปิด</button>${F()}</div></div>`;el.scrollTop=sc;
-  if(panel==='map')atlasOn();
+  if(panel==='map')atlasOn();if(panel==='heart')heartDraw();
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const[a,x,y]=b.dataset.a.split(':');PA[a](x,y);if(panel)renderPanel()});
 }
 const tier=t=>t<15?'เป็นศัตรู':t<30?'ไม่ไว้ใจ':t<50?'เฉยๆ':t<70?'เป็นมิตร':'ไว้ใจมาก';
@@ -125,7 +125,7 @@ function pGov(){
   const r=REG[S.reg];return`${pEd()}<h2>การปกครอง</h2><p>ตอนนี้คือ <b>${r.n}</b> ${modText(r.eff)} · ความเสี่ยง: ${r.bad}</p>
   <div class="pow">${FAC.map((f,i)=>`<div>${f} ${Math.round(S.pow[i])}<div class="bar"><i style="width:${Math.min(100,S.pow[i]*2)}%"></i></div></div>`).join('')}</div>
   ${S.trans?`<p>กำลังเปลี่ยนเป็น <b>${REG[S.trans.id].n}</b> อีก ${S.trans.left} การประชุม โอกาสกบฏ <b class="r">${revolt(S.trans.id)}%</b></p><div class="acts">${btn('ease',`เจรจากับผู้เสียอำนาจ (${250*(1+S.era)})`,S.money<250*(1+S.era)||S.trans.ease>=40)}</div>`:`<p class="d">${S.council?'การประกาศเปลี่ยนใช้ 2 แรง และใช้เวลา 2 การประชุม ระหว่างนั้นรายได้ลดและอาจเกิดกบฏ':'ประกาศเปลี่ยนได้ระหว่างการประชุมเท่านั้น'}</p>`}
-  <div class="regs">${Object.entries(REG).map(([id,x])=>{const w=regOK(id);return`<div class="${id===S.reg?'cur':''}"><h3>${x.n}</h3><p class="g">${modText(x.eff)}</p><p class="d">${x.bad}</p><p>หนุน: ${x.pro.map(f=>FAC[f]).join(' ')} · ค้าน: ${x.con.map(f=>FAC[f]).join(' ')}</p>${id===S.reg?'':btn('reg:'+id,w||`ประกาศเปลี่ยน เสี่ยงกบฏ ${revolt(id)}%`,w||!S.council||S.council.force<2)}</div>`}).join('')}</div>`}
+  <div class="regs">${Object.entries(REG).map(([id,x])=>{const w=regOK(id);return`<div class="${id===S.reg?'cur':''}"><h3>${x.n}</h3><p class="g">${modText(x.eff)}</p><p class="d">${x.bad}</p>${lawLines(id)}<p>หนุน: ${x.pro.map(f=>FAC[f]).join(' ')} · ค้าน: ${x.con.map(f=>FAC[f]).join(' ')}</p>${id===S.reg?'':btn('reg:'+id,w||`ประกาศเปลี่ยน เสี่ยงกบฏ ${revolt(id)}%`,w||!S.council||S.council.force<2)}</div>`}).join('')}</div>`}
 function pFam(){
   const r=S.ruler,rep=REG[S.reg].rep,g=S.heirs.filter(h=>h.age>=14);return`<h2>${rep?'ผู้นำ':'ราชวงศ์'}</h2><p><b>${rep?'':NAT[S.civ].ti+' '}${r.n}</b> อายุ ${Math.floor(r.age)} · ${r.tr.map(t=>`${TRAIT[t][0]} (${modText(TRAIT[t][1])})`).join(' · ')} · ${FEAR[r.fear]}${r.sick?' · <span class="r">ป่วย</span>':''}</p>
   ${rep?'<p class="d">เมื่อผู้นำหมดวาระ คุณจะเล่นต่อเป็นผู้นำคนใหม่จากกลุ่มการเมืองเดิม</p>':`<p class="d">ตั้งทายาทให้ชัด ถ้ามีลูกโตหลายคนแต่ไม่ได้เลือก พี่น้องจะรบกันเอง ลูกที่ถูกละเลยอาจโตมาเกลียดคุณ</p><div class="regs">${S.heirs.map(h=>{const i=g.indexOf(h);return`<div class="${i>=0&&i===S.heirSel?'cur':''}"><h3>${h.n}</h3><p>อายุ ${Math.floor(h.age)} · ${TRAIT[h.tr][0]}</p><p class="d">${h.love<35?'ไม่ค่อยสบตาคุณ':h.love<60?'สุภาพกับคุณ':'ตามคุณไปทุกที่'}</p>${i<0?'<p class="d">ยังเด็กเกินไป</p>':btn('heir:'+i,i===S.heirSel?'เป็นทายาทแล้ว':'ตั้งเป็นทายาท',i===S.heirSel)}</div>`}).join('')||'<p>ยังไม่มีลูก</p>'}</div>`}
@@ -137,7 +137,7 @@ function pBank(){
   <h3>ซื้อขาย</h3><div class="acts">${btn('buyr:wood',`ซื้อไม้ 40 (${pr(110)})`,S.money<pr(110))}${btn('buyr:iron',`ซื้อเหล็ก 30 (${pr(150)})`,S.money<pr(150))}${btn('buyr:food',`ซื้อข้าว 60 (${pr(140)})`,S.money<pr(140))}${btn('selli',`ขายเหล็ก 50 (ได้ ${Math.round(70*(1+M('trade')))})`,S.iron<50)}${btn('sell',`ขายสินค้า 20 (ได้ ${Math.round(100*(1+M('trade')))})`,S.goods<20)}</div>
   <h3>เงินและหนี้</h3><div class="acts">${btn('print',S.tech.paper?`พิมพ์เงิน ${300*c} (เงินเฟ้อ +8%)`:'พิมพ์เงิน (ต้องมีเงินกระดาษ)',!S.tech.paper)}${btn('loan',S.era>=2?`กู้ต่างชาติ ${600*c}`:'กู้ต่างชาติ (ตั้งแต่ยุค 3)',S.era<2||S.debt>4000*c)}${btn('repay',`คืนหนี้ ${Math.round(Math.min(S.debt,500*c))}`,S.debt<1||S.money<Math.min(S.debt,500*c))}</div>
   ${S.euro>10?`<h3>อิทธิพลยุโรป</h3><p class="d">${S.euro>50?`ต่างชาติคุมศุลกากรบางส่วน รายได้หายไป ${Math.round((S.euro-50)*.8)}%`:'ถ้าเกิน 50 รายได้จะเริ่มรั่วออกนอกประเทศ และเกิน 70 อาจเจอเรือปืน'}</p><div class="acts">${btn('kick',`แก้สัญญาที่เสียเปรียบ (${300*c}) อิทธิพล −15`,S.money<300*c||S.env<1)}</div>`:''}`}
-const PA={close:closePanel,res:id=>{if(techOK(id)){S.res=id;save()}},reg:startReg,ease:()=>{const c=250*(1+S.era);if(S.trans&&S.money>=c){pay(c);S.trans.ease+=20}},heir:i=>{S.heirSel=+i;save()},
+const PA={close:()=>{const b=panel==='net'&&!playing&&NET.st==='off';closePanel();if(b)intro()},res:id=>{if(techOK(id)){S.res=id;save()}},reg:startReg,ease:()=>{const c=250*(1+S.era);if(S.trans&&S.money>=c){pay(c);S.trans.ease+=20}},heir:i=>{S.heirSel=+i;save()},
  tax:i=>{S.taxL=+i},buyr:k=>{const p=Math.round({wood:110,iron:150,food:140}[k]*(1+S.infl));if(S.money<p)return;pay(p);k==='wood'?S.wood+=40:k==='iron'?S.iron+=30:addFood(60)},sell:()=>{if(S.goods>=20){S.goods-=20;S.money+=100*(1+M('trade'))}},
  selli:()=>{if(S.iron>=50){S.iron-=50;S.money+=70*(1+M('trade'))}},kick:()=>{const c=300*(1+S.era);if(S.money<c||S.env<1)return;S.env--;pay(c);S.euro=Math.max(0,S.euro-15);for(const n in S.nat)if(NAT[n].eu)trust(n,-10)},
  print:()=>{S.money+=300*(1+S.era);S.infl+=.08},loan:()=>{S.money+=600*(1+S.era);S.debt+=660*(1+S.era);S.euro+=6},repay:()=>{const k=Math.min(S.debt,500*(1+S.era));if(S.money>=k){pay(k);S.debt-=k;S.euro=Math.max(0,S.euro-3)}},
@@ -145,17 +145,17 @@ const PA={close:closePanel,res:id=>{if(techOK(id)){S.res=id;save()}},reg:startRe
  free:()=>{if(S.env<1)return;S.env--;const to=S.last[wsel]&&S.last[wsel]!==S.civ?S.last[wsel]:PROV[wsel][3]!==S.civ?PROV[wsel][3]:'free';const p=wsel;transfer(p,to);for(const n in S.nat)trust(n,8);trust(to,35);news(`คุณคืนเอกราชให้${PROV[p][0]}`,'good')},
  gift:()=>{const c=80*(1+S.era);if(S.env<1||S.money<c)return;S.env--;pay(c);trust(S.own[wsel],13)},trade:()=>{const o=S.nat[S.own[wsel]];if(o.tr)o.tr=0;else if(S.env>0){S.env--;o.tr=1;trust(S.own[wsel],8)}},ally:()=>{const o=S.nat[S.own[wsel]];if(o.ally){o.ally=0;trust(S.own[wsel],-20)}else if(S.env>0){S.env--;o.ally=1;trust(S.own[wsel],10)}},
  peace:()=>{const n=S.own[wsel],c=160*(1+S.era);if(S.env<1||S.money<c)return;S.env--;pay(c);if(R01()<.35+.3*Math.min(1,myPow()/S.nat[n].pow*3))makePeace(n);else note(`${NAT[n].n}ฉีกจดหมายของคุณ`,'bad')},
- mediate:()=>{const n=S.own[wsel],w=S.wars.find(x=>x.a===n||x.b===n),c=80*(1+S.era);if(!w||S.env<1)return;S.env--;pay(c);if(R01()<.4+avgTrust()/200){S.wars=S.wars.filter(x=>x!==w);trust(w.a,14);trust(w.b,18);S.med=(S.med||0)+1;news(`คุณทำให้${NAT[w.a].n}กับ${NAT[w.b].n}วางอาวุธ`,'good')}else note('ทั้งสองฝ่ายยังไม่พร้อมจะคุย','bad')},
+ mediate:()=>{const n=S.own[wsel],w=S.wars.find(x=>x.a===n||x.b===n),c=80*(1+S.era);if(!w||S.env<1)return;S.env--;pay(c);if(R01()<.4+avgTrust()/200){S.wars=S.wars.filter(x=>x!==w);trust(w.a,14);trust(w.b,18);S.med=(S.med||0)+1;if(NET.on&&!NET.host)nSend(NET.hc,{t:'med',a:w.a,b:w.b});news(`คุณทำให้${NAT[w.a].n}กับ${NAT[w.b].n}วางอาวุธ`,'good')}else note('ทั้งสองฝ่ายยังไม่พร้อมจะคุย','bad')},
  swap:()=>{const n=S.own[wsel],c=160*(1+S.era),t=Object.keys(TECH).filter(x=>techOK(x)&&x!=='bomb'&&x!=='atom');if(S.env<1||!t.length)return;S.env--;pay(c);trust(n,12);S.nat[n].pow*=1.08;learn(rnd(t),` จาก${NAT[n].n}`)},
  steal:()=>{const n=S.own[wsel],t=Object.keys(TECH).filter(x=>techOK(x)&&x!=='bomb'&&x!=='atom');if(S.env<1||!t.length)return;S.env--;if(R01()<.4+M('truth'))learn(rnd(t),' จากสายลับ');else{trust(n,-25);note('สายลับถูกจับ ทุกคนรู้ว่าใครส่งไป','bad');if(S.nat[n]&&S.nat[n].t<8&&!NAT[n].eu&&R01()<.4)declareWar(n)}},
  buy:()=>{const t=Object.keys(TECH).filter(x=>techOK(x)&&x!=='bomb'&&x!=='atom');if(S.env<1||!t.length)return;S.env--;S.debt+=TCOST[S.era]*4;S.euro+=7;learn(rnd(t),' จากยุโรป')},
- autoB:()=>{S.autoB=S.autoB?0:1;save()},atk:f=>{const n=Math.floor(sendN()*f);if(n>0&&reach(wsel)&&S.own[wsel]!==S.civ)sendOp(wsel,n)},
- nuke:()=>{const n=S.own[wsel];if(S.nukeAsk!==n){S.nukeAsk=n;return}S.nukeAsk=null;closePanel();useNuke(n)},disarm};
+ autoB:()=>{S.autoB=S.autoB?0:1;save()},atk:f=>{const n=Math.floor(sendN()*f);if(n>0&&reach(wsel)&&S.own[wsel]!==S.civ&&(!hum(S.own[wsel])||humOn(S.own[wsel])&&S.round>=NPEACE))sendOp(wsel,n)},
+ nuke:()=>{const n=S.own[wsel];if(hum(n))return;if(S.nukeAsk!==n){S.nukeAsk=n;return}S.nukeAsk=null;closePanel();useNuke(n)},disarm};
 
 // ---------- รอบใหม่ ----------
 function calcMods(){const m={},add=e=>{for(const k in e||{})m[k]=(m[k]||0)+e[k]};add(NAT[S.civ].eff);add(REG[S.reg].eff);(S.ed||[]).forEach(k=>add(ED[k]&&ED[k].eff));S.ruler.tr.forEach(t=>add(TRAIT[t][1]));for(const t in S.tech)add(TECH[t].eff);
-  let g=0;for(let e=0;e<6;e++){const r=Object.values(TECH).filter(t=>t.b==='res'&&t.e===e);if(r.every(t=>S.tech[t.id]))g+=.04}m.growth=(m.growth||0)+Math.min(.2,g);S.mods=m}
-const M=k=>{let v=(S.mods&&S.mods[k])||0;const n=(t,c)=>Math.min(c,S.cnt&&S.cnt[t]||0);if(k==='atk')v+=n('armory',3)*.05+n('airfield',2)*.1+n('herd',4)*.02;if(k==='def')v+=n('armory',3)*.04;if(k==='tax')v+=n('bank',3)*.06;if(k==='cheap')v+=n('supply',1)*.1+n('station',1)*.1+Math.min(3,n('barracks',3))*.05;if(k==='speed')v+=n('station',1)*.15;return v};
+  let g=0;for(let e=0;e<6;e++){const r=Object.values(TECH).filter(t=>t.b==='res'&&t.e===e);if(r.every(t=>S.tech[t.id]))g+=.04}m.growth=(m.growth||0)+Math.min(.2,g);S.mods=m;wareMods()}
+const M=k=>{let v=((S.mods&&S.mods[k])||0)+(WM[k]||0);const n=(t,c)=>Math.min(c,S.cnt&&S.cnt[t]||0);if(k==='atk')v+=n('armory',3)*.05+n('airfield',2)*.1+n('herd',4)*.02;if(k==='def')v+=n('armory',3)*.04;if(k==='tax')v+=n('bank',3)*.06;if(k==='cheap')v+=n('supply',1)*.1+n('station',1)*.1+Math.min(3,n('barracks',3))*.05;if(k==='speed')v+=n('station',1)*.15;return v};
 const year=()=>yearOf(S.round+Math.min(1,S.clock/ROUND));
 const LINE={
  'ชาวนา':()=>S.dryNow?'“นาแตกระแหงหมดแล้ว ถ้าไม่มีบาราย ข้าก็ไม่รู้จะปลูกให้ใครกิน”':S.corrupt&&S.missing>10?'“ส่งข้าวเข้าฉางเต็มเกวียน แต่กลางคืนเห็นเกวียนออกจากฉางอีกทาง”':S.taxL===2?'“ภาษีปีนี้เอาข้าวไปครึ่งยุ้ง อีกครึ่งข้ายังไม่กล้ากิน”':S.hap<45?'“บ้านนี้ได้กินวันละมื้อ อย่าบอกใครว่าข้าพูด”':'“น้ำดี ดินดี ปีนี้จะซื้อควายอีกตัว”',
@@ -167,8 +167,8 @@ const newPerson=(role,age,not)=>({n:newName(not),role,age:age??18+R01()*20,mem:[
 function pplTick(dy){S.ppl.forEach((p,i)=>{p.age+=dy;if(p.age>58+R01()*25){const c=newPerson(p.role,16+R01()*10,p.n);c.from=p.n;S.ppl[i]=c;note(`${p.n} ${p.role} จากไปแล้ว ${c.n} ลูกของเขาทำงานแทน`)}})}
 function startRound(){
   const G=S.round<3;S.clock=0;S.done={};S.ration=1;S.env=S.reg==='constit'||S.reg==='parl'||S.reg==='federal'?3:2;
-  S.plan={flood:!G&&R01()<hm('wet'),drought:!G&&S.nextDry,raid:null,inc:!G&&R01()<.4?60+R01()*140:0};S.nextDry=S.round>1&&R01()<hm('dry');
-  const E=Object.keys(S.nat).filter(n=>S.nat[n].war&&alive(n));
+  S.plan={flood:!G&&R01()<hm('wet'),drought:!G&&S.nextDry,raid:null,inc:!G&&R01()<.65?60+R01()*140:0};S.nextDry=S.round>1&&R01()<hm('dry');
+  const E=Object.keys(S.nat).filter(n=>S.nat[n].war&&!hum(n)&&alive(n));
   if(!G&&E.length&&R01()<(S.nukes?.2:hm('hit'))){const n=rnd(E);S.plan.raid={str:Math.max(5,Math.round(S.nat[n].pow*(.22+R01()*.2)*(hm('raid')/hm('foe'))*(foeRoad(n)?1.15:1))),n:NAT[n].n}}
   else if(!G&&R01()<hm('rob'))S.plan.raid={str:Math.round((5+R01()*5)*(1+S.era*.8)*hm('raid')),n:portsN()&&coastal(S.home)&&R01()<.5?'โจรสลัด':'โจรชายแดน'};
 }
@@ -183,7 +183,7 @@ function nextRound(){
   S.queue=S.queue.filter(q=>{if(q.r>S.round)return true;const a=snapW(q.n);applyE(q.e,q);S.evq.push({k:'info',t:'เรื่องเก่าที่ย้อนกลับมา',s:q.t,n:q.n,pic:'shadow',src:q.src||null,fx:diffW(a,q.n)});return false});
   dueEvents();
   if(S.era!==e0){S.evq.unshift({k:'info',t:`ยุคที่ ${S.era+1}: ${ERAS[S.era].n}`,s:`${ERAS[S.era].d} บ้านเมืองเปลี่ยนไป อาคารและเทคโนโลยีใหม่เปิดให้ใช้แล้ว`,pic:'era'+S.era});S.gl={}}
-  garRound(dy);startRound();auAway();auReport();dirty=true;if(S.stab<=0)fall();save();
+  garRound(dy);wareRound();tribeRound();linkRound();arRound();palRound();caseRound();heartRound(dy);metroRound();startRound();auAway();auReport();dirty=true;if(S.stab<=0)fall();save();
 }
 function fall(){if(S.evq.some(e=>e.act==='fall')||S.over)return;const E=Object.keys(S.nat).filter(n=>S.nat[n].war&&alive(n))[0];
   S.evq=[{k:'dyn',t:'วันที่ประตูเปิดออก',s:`บ้านเมืองล่มสลาย ${E?`ทัพ${NAT[E].n}เดินอยู่ในห้องโถงของคุณ`:'ฝูงชนเดินอยู่ในห้องโถงของคุณ'} ใครบางคนยื่นเสื้อคลุมชาวบ้านให้ และถามว่าจะไปทางไหน`,o:[['จบเรื่องราวไว้ตรงนี้',null],['ยอมเป็นเมืองขึ้น',null],['ลี้ภัยไปตั้งเมืองใหม่',null],['ลงใต้ดิน นำกบฏ',null]],act:'fall',n:E,pic:'fall'}]}

@@ -133,7 +133,7 @@ function closeCouncil(){
   S.pow.forEach((v,i)=>{if(v>45){pay(80*(1+S.era));mood(-4);note(`ฝ่าย${FAC[i]}มีอำนาจล้นมือ และเรียกเงินจากคลัง`,'bad')}if(v<5){S.stab-=5;note(`ฝ่าย${FAC[i]}ไม่มีที่ยืน และเริ่มซ่องสุมกำลัง`,'bad')}});
   const coup=S.min.gen.loy<20&&S.pow[1]>30||(S.reg==='half'&&S.pow[1]>26&&R01()<.12);
   if(coup){pay(S.money*.4);S.stab-=14;loy('gen',15);note('ทหารล้อมศูนย์กลางอำนาจหนึ่งคืน คุณต้องจ่ายเงินก้อนใหญ่ให้เขากลับค่าย','bad')}
-  S.lastC={pop:popAll(),money:S.money,hap:S.hap,stab:S.stab};S.council=null;$('modal').hidden=true;$('modal').innerHTML='';nextRound();
+  S.lastC={pop:popAll(),money:S.money,hap:S.hap,stab:S.stab};S.council=null;$('modal').hidden=true;$('modal').innerHTML='';if(NET.on)netDone();else nextRound();
 }
 
 // ---------- เปลี่ยนการปกครอง ----------
@@ -167,8 +167,8 @@ function rulerTick(dy){
 function succession(){
   const old=S.ruler,rep=REG[S.reg].rep;S.gens++;S.past.push({n:old.n,y:Math.floor(year()),h:Math.round(S.hap)});let msg;
   if(rep){S.ruler=newRuler(newName(),44+R01()*12);msg=`${old.n} หมดวาระ ${S.ruler.n} จากกลุ่มการเมืองเดิมขึ้นเป็นผู้นำ`}
-  else{const g=S.heirs.filter(h=>h.age>=14),h=g[S.heirSel]&&S.heirSel>=0?g[S.heirSel]:null;
-    if(h){S.ruler=newRuler(h.n,h.age,[h.tr,rnd(Object.keys(TRAIT))]);S.stab+=h.love>50?6:-6;msg=`${old.n} จากไปแล้ว ${h.n} ขึ้นครองแทน${h.love<35?' และรื้อห้องทำงานของคุณทิ้งในวันแรก':''}`}
+  else{const g=S.heirs.filter(h=>h.age>=14),pk=g[S.heirSel]&&S.heirSel>=0?g[S.heirSel]:null,h=pk||lawHeir(g);
+    if(h){S.ruler=newRuler(h.n,h.age,[h.tr,rnd(Object.keys(TRAIT))]);S.stab+=h.love>50?6:-6;msg=`${old.n} จากไปแล้ว ${h.n} ${pk?'':'ได้รับเลือกตามกฎของแผ่นดินและ'}ขึ้นครองแทน${h.love<35?' และรื้อห้องทำงานของคุณทิ้งในวันแรก':''}`}
     else if(g.length>1){S.ruler=newRuler(g[0].n,g[0].age,[g[0].tr,rnd(Object.keys(TRAIT))]);S.stab-=25;killPop(6*(1+S.era));mood(-8);msg=`${old.n} จากไปโดยไม่ได้ตั้งทายาท พี่น้องรบกันเองกลางเมือง ${g[0].n} ชนะ`}
     else if(g.length){S.ruler=newRuler(g[0].n,g[0].age,[g[0].tr,rnd(Object.keys(TRAIT))]);S.stab-=8;msg=`${old.n} จากไป ${g[0].n} ขึ้นครองอย่างกะทันหัน`}
     else{S.ruler=newRuler(newName(),30+R01()*15);S.stab-=20;msg=`${old.n} จากไปโดยไม่มีทายาทที่โตพอ ญาติห่างๆ ชื่อ ${S.ruler.n} ขึ้นครอง`}
@@ -208,10 +208,11 @@ const EVENTS=[
 [1997,'crisis','วิกฤตการเงิน','ค่าเงินตกครึ่งหนึ่งในหกสัปดาห์ องค์กรระหว่างประเทศให้เงินช่วย พร้อมเงื่อนไขยาวสี่สิบหน้า',[['รับเงินและเงื่อนไข',{m:900,h:-9,debt:500}],['แบกเอง',{m:-500,h:-3}],['ตั้งกองทุนร่วมกับเพื่อนบ้าน',{m:-200,tr:12,h:2}]]]
 ];
 function openEvent(q){
+  if(q.k==='heart')return openHeart(q);
   S.evt=q;const el=$('modal');el.hidden=false;setTool(null);select(null);closePanel();
   const E=evDef(q),o=E.o;
   const bad=o.every(x=>x[1]&&S.money<optCost([0,0,x[1]]));
-  el.innerHTML=`<div class="sheet small"><canvas id="pic"></canvas><div class="in"><h2>${E.t}</h2><p class="d">ปี ${Math.floor(year())}</p>${q.src?`<p class="d">ผลจากปี ${q.src.y} เรื่อง “${q.src.t}” ที่เลือก “${q.src.c}”</p>`:''}<p>${fill(E.s,q)}</p>${q.fx?fxHTML(q.fx):''}<div class="opts one">${o.map((x,i)=>`<button data-i="${i}" ${!bad&&x[1]&&S.money<optCost([0,0,x[1]])?'disabled':''}><b>${x[0]}</b><small>${showE(x[1],q)}</small></button>`).join('')}</div></div></div>`;
+  el.innerHTML=`<div class="sheet small"><canvas id="pic"></canvas><div class="in"><h2>${E.t}</h2><p class="d">ปี ${Math.floor(year())}${ERAS[q.ec]?` · เรื่องของยุค${ERAS[q.ec].n}`:''}</p>${q.src?`<p class="d">ผลจากปี ${q.src.y} เรื่อง “${q.src.t}” ที่เลือก “${q.src.c}”</p>`:''}<p>${fill(E.s,q)}</p>${q.fx?fxHTML(q.fx):''}<div class="opts one">${o.map((x,i)=>`<button data-i="${i}" ${!bad&&x[1]&&S.money<optCost([0,0,x[1]])?'disabled':''}><b>${x[0]}</b><small>${showE(x[1],q)}</small></button>`).join('')}</div></div></div>`;
   drawPic($('pic'),E.pic);
   el.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>pickEvent(+b.dataset.i));el.querySelector('[data-i]').focus({preventScroll:true});
 }

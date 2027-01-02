@@ -7,8 +7,8 @@ function seaInit(){ // ดินแดนที่ติดทะเล แล�
 const coastal=p=>{seaInit();return COAST.has(p)};
 // เดินบกถึงได้จากดินแดนของเราหรือไม่ ถ้าไม่ได้ต้องไปทางเรือ
 const bySea=p=>{seaInit();return COAST.has(p)&&!provs(S.civ).some(q=>LADJ[q].has(p))&&provs(S.civ).some(q=>COAST.has(q))};
-const portsN=()=>S.b.filter(b=>b.type==='port'&&b.wk).length+tcnt('port'),shipCap=()=>portsN()*6+(portsN()?Math.min(8,provs(S.civ).filter(p=>p!==S.home&&coastal(p)).length*2):0);
-const shipCost=()=>({m:Math.round(60*(1+S.era*.6)*(1+S.infl)),w:S.era>=3?10:20,i:S.era>=3?12:0});
+const portsN=()=>S.b.filter(b=>b.type==='port'&&b.wk).length+tcnt('port'),shipCap=()=>portsN()*6+yardN()*6+(portsN()?Math.min(8,provs(S.civ).filter(p=>p!==S.home&&coastal(p)).length*2):0);
+const shipCost=()=>({m:Math.round(60*(1+S.era*.6)*(1+S.infl)*(yardN()?.75:1)),w:S.era>=3?10:20,i:S.era>=3?12:0});
 const shipPow=n=>n*3*(1+M('atk')*.6+S.exp)*(1+S.era*.2);
 const seaMe=n=>shipPow(S.nav||0)+atkPow(n)*(S.nav?.2:.35);
 const navFoe=p=>{const n=S.own[p],o=NAT[n]||{};return Math.max(4,Math.round(provDef(p)*.75*(NAVY[n]||(o.eu?1.6:o.biome==='steppe'?.4:.7))))};
@@ -29,6 +29,6 @@ function seaEnd(b,win,loss,no,sunk){
   if(win){const n=b.n-loss;if(n>0)S.ops.push({to:b.to,n,src:b.src,t:0,dur:6,ci:b.ci,ld:1});news(`กองเรือของคุณชนะหน้า${PROV[b.to][0]} เสียเรือ ${k} ลำ ทัพกำลังขึ้นฝั่ง`,'good');mood(1)}
   else{mood(-3);S.stab-=2;news(`กองเรือแพ้หน้า${PROV[b.to][0]} เสียเรือ ${k} ลำ ทัพต้องหันกลับ`,'bad')}}
 function pNavy(){const c=shipCost(),cap=shipCap(),n=S.nav||0,poor=S.money<c.m||S.wood<c.w||S.iron<c.i;
-  return`<h3>กองเรือ</h3><p>เรือรบ <b>${n}</b> จาก ${cap} ลำ · กำลัง ${Math.round(shipPow(n))}${fleetOut()?' · <b class="r">ออกทะเลอยู่ เมืองไม่มีเรือเฝ้า</b>':''}</p><div class="acts">${btn('ship:1',`ต่อเรือรบ 1 ลำ (${c.m} ไม้${c.w}${c.i?` เหล็ก${c.i}`:''})`,poor||n>=cap)}${btn('ship:-1','ปลดเรือ 1 ลำ',!n||fleetOut())}</div><p class="d">${cap?'ท่าเรือที่มีคนทำงานรับเรือได้แห่งละ 6 ลำ เรือสกัดผู้บุกรุกทางทะเลและคุ้มกันทัพที่ข้ามทะเล ถ้าเรือออกไปรบ เมืองจะไม่มีเรือเฝ้า':'ต้องมีท่าเรือที่มีคนทำงานก่อน'}</p>`}
+  return`<h3>กองเรือ</h3><p>เรือรบ <b>${n}</b> จาก ${cap} ลำ · กำลัง ${Math.round(shipPow(n))}${fleetOut()?' · <b class="r">ออกทะเลอยู่ เมืองไม่มีเรือเฝ้า</b>':''}</p><div class="acts">${btn('ship:1',`ต่อเรือรบ 1 ลำ (${c.m} ไม้${c.w}${c.i?` เหล็ก${c.i}`:''})`,poor||n>=cap)}${btn('ship:-1','ปลดเรือ 1 ลำ',!n||fleetOut())}</div><p class="d">${cap?'ท่าเรือและอู่ต่อเรือที่มีคนทำงานรับเรือได้แห่งละ 6 ลำ เรือสกัดผู้บุกรุกทางทะเลและคุ้มกันทัพที่ข้ามทะเล ถ้าเรือออกไปรบ เมืองจะไม่มีเรือเฝ้า':'ต้องมีท่าเรือที่มีคนทำงานก่อน'}</p>`}
 const seaInfo=(p,n)=>bySea(p)?`<p class="d">ต้องไปทางเรือ กองเรือเขาราว ${navFoe(p)} กองเรือเรา ${Math.round(seaMe(n))}${S.nav?'':' <b class="r">คุณยังไม่มีเรือรบ</b>'}</p>`:'';
 PA.ship=k=>{if(k==='-1'){if(S.nav>0&&!fleetOut())S.nav--}else{const c=shipCost();if(S.nav>=shipCap()||S.money<c.m||S.wood<c.w||S.iron<c.i)return;S.money-=c.m;S.wood-=c.w;S.iron-=c.i;S.nav=(S.nav||0)+1}S.inc=income();save()};

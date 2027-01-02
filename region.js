@@ -39,14 +39,14 @@ function regionTrees(R){
 const RING=[[-3,1],[5,1],[1,5],[1,-3],[-3,-2],[5,4],[4,-3],[-2,5],[-5,3],[7,-1],[-1,-5],[3,7]];
 const nearN=p=>{const n=S.own[p];if(S.pb[p]&&S.pb[p].dead)return 0;if(n===S.civ)return S.towns[p]?clampN(Math.round(popT(S.towns[p])/22),3,12):3;const o=S.nat[n];return clampN(Math.round(2+Math.sqrt((o?o.pow:8)/Math.max(1,provs(n).length))*1.1),3,12)};
 const styOf=p=>{const n=S.own[p],o=NAT[PROV[p][3]]||{};return n===S.civ?o.style||NAT[S.civ].style:(NAT[n]||{}).style||o.style||({tropic:'sea',desert:'islam',steppe:'steppe'}[LANDF[p][1]]||'east')};
-function drawRegion(now){
+function drawRegion(now,still){
   const R=regionBake(),x0=Math.round(-HX-R.PX0-cam.x),y0=Math.round(-R.PY0-cam.y);g.drawImage(R.c,x0,y0);
   if(!R.done)return;const X=x=>x-cam.x,Y=y=>y-cam.y;g.lineCap=g.lineJoin='round';
   for(const s of R.sites){if(!s.land)continue;const rd=roadOn(S.at,s.p),mx=(s.bx+s.X)/2+(s.Y-s.by)*.16,my=(s.by+s.Y)/2-(s.X-s.bx)*.05,ln=(w,c)=>{g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(X(s.bx),Y(s.by));g.quadraticCurveTo(X(mx),Y(my),X(s.X),Y(s.Y+14));g.stroke()};
-    if(rd){ln(11,'#7a5d3ccc');ln(8.5,'#c9a674');ln(3,'#d9bb8c');const k=s.p.charCodeAt(0);for(let i=0;i<3;i++){let t=(now/26000+i/3+k*.13)%1;if((i+k)%2)t=1-t;const u=1-t,px=u*u*s.bx+2*u*t*mx+t*t*s.X,py=u*u*s.by+2*u*t*my+t*t*(s.Y+14),dx=((i+k)%2?-1:1)*(2*u*(mx-s.bx)+2*t*(s.X-mx)),dy=((i+k)%2?-1:1)*(2*u*(my-s.by)+2*t*(s.Y+14-my)),set=RSET[peopleOf(i===2?s.p:S.at).ride],r=i===1?set[S.era*2+1][0]:set[S.era*2][(k+i)%set[S.era*2].length];RIDE.draw(g,X(px),Y(py)-3,rideKey(r,i===1?'carry':'walk'),CL[(i+k)%CL.length],dx>=0?dy>=0?0:3:dy>=0?2:1,(frame>>3)&1,(i*3+k)%12)}}
+    if(rd){ln(11,'#7a5d3ccc');ln(8.5,'#c9a674');ln(3,'#d9bb8c');const k=s.p.charCodeAt(0);for(let i=0;i<(still?0:3);i++){let t=(now/26000+i/3+k*.13)%1;if((i+k)%2)t=1-t;const u=1-t,px=u*u*s.bx+2*u*t*mx+t*t*s.X,py=u*u*s.by+2*u*t*my+t*t*(s.Y+14),dx=((i+k)%2?-1:1)*(2*u*(mx-s.bx)+2*t*(s.X-mx)),dy=((i+k)%2?-1:1)*(2*u*(my-s.by)+2*t*(s.Y+14-my)),set=RSET[peopleOf(i===2?s.p:S.at).ride],r=i===1?set[S.era*2+1][0]:set[S.era*2][(k+i)%set[S.era*2].length];RIDE.draw(g,X(px),Y(py)-3,rideKey(r,i===1?'carry':'walk'),CL[(i+k)%CL.length],dx>=0?dy>=0?0:3:dy>=0?2:1,(frame>>3)&1,(i*3+k)%12)}}
     else{g.setLineDash([5,7]);ln(2.5,'#8f7145a0');g.setLineDash([])}}
   for(const s of R.sites){if(X(s.X)<-170||Y(s.Y)<-120||X(s.X)>CW+170||Y(s.Y)>CH+150)continue;const n=nearN(s.p),st=styOf(s.p),L=n?[[4,'palace',-2,-2]]:[];for(let i=0;i<n;i++){const[a,b]=RING[i];L.push([a+b-2,'house',a-2,b-2])}if(!(S.own[s.p]===S.civ&&!S.towns[s.p])){if(n>6)L.push([10,'temple',5,-5])}else L.shift();
-    for(const[,q,a,b]of L.sort((u,v)=>u[0]-v[0])){HLK=lookOf(s.p);const e=SP(q,st,S.era);HLK='';if(e)g.drawImage(e.c,Math.round(X(s.X+(a-b)*16))-e.ax,Math.round(Y(s.Y+(a+b)*8))-e.ay,e.w,e.h)}}
+    metroDraw(s,X,Y);for(const[,q,a,b]of L.sort((u,v)=>u[0]-v[0])){HLK=lookOf(s.p);const e=SP(q,st,S.era);HLK='';if(e)g.drawImage(e.c,Math.round(X(s.X+(a-b)*16))-e.ax,Math.round(Y(s.Y+(a+b)*8))-e.ay,e.w,e.h)}}
   g.fillStyle=tool?'#14231f78':'#14231f12';g.fillRect(0,0,CW,CH)}
 function drawEdge(){if(!tool)return;const p=[[0,0],[HX,HY],[0,HY*2],[-HX,HY]];g.setLineDash([7,6]);g.lineWidth=1.5;g.strokeStyle='#ffe7a0';g.beginPath();p.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x-cam.x,y-cam.y));g.closePath();g.stroke();g.setLineDash([])}
 function nearLabels(){

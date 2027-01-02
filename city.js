@@ -135,4 +135,5 @@ const CART=(()=>{
     else hatOn(R,X+1,Y-23,col,v);if(HATK!=='m'&&HATK!=='fur'&&v%4===3&&kind==='walk'){R(X-1,Y-27,4,3,'#21140f')}
     return PC[key]=c}
   return{bake,define,road,canal,pond,farm,yard,ground,man,tile,wild:(g,biome,x0,y0,x1,y1,x,y,t,d)=>paintBase(null,biome,x0,y0,x1,y1,{g,x,y,t,d})}})();
-function sprite(name,n,up,draw){CART.define(name,()=>CART.bake(name,n,up,draw))}
+const PALD={};
+function sprite(name,n,up,draw){if(name.startsWith('palace'))PALD[name]=[up,draw];CART.define(name,()=>CART.bake(name,n,up,draw))}

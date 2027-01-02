@@ -1,0 +1,37 @@
+// เมืองแฝด: สร้างสองเมืองที่ติดกันไปพร้อมกันจนคนเยอะพอทั้งคู่ แล้วรวมเป็นเมืองเดียว  และสมดุลระหว่างคนกับขุนนาง
+const mgL=()=>(Array.isArray(S.mg)?S.mg:S.mg=[]).filter(([a,b])=>S.own[a]===S.civ&&S.own[b]===S.civ&&built(a)&&built(b)),mgOf=p=>mgL().filter(m=>m.includes(p)).map(m=>m[0]===p?m[1]:m[0]);
+const twPop=p=>p===S.at?popNow():S.towns[p]?popT(S.towns[p]):0,twHas=(p,t)=>p===S.at?S.b.some(b=>b.type===t&&b.on&&(b.wk||!B[t].need)):!!(S.towns[p]&&S.towns[p].sm.cnt[t]>0);
+const twMin=()=>110+S.era*10,twCost=()=>({m:Math.round(700*(1+S.era*.6)),w:150,s:25});
+// คู่ที่เริ่มได้: เมืองของเราที่สร้างแล้วทั้งสองและเดินถึงกันทางบก
+const twPairs=()=>{const P=provs(S.civ).filter(built),L=[];P.forEach((a,i)=>P.slice(i+1).forEach(b=>{if(canRoad(a,b)&&!mgL().some(m=>m.includes(a)&&m.includes(b)))L.push([a,b])}));return L};
+function twNeed(a,b){const x=twPop(a),y=twPop(b),m=twMin(),g=Math.min(x,y)/Math.max(1,x,y),c=twCost(),N=p=>PROV[p][0],miss=p=>['granary','market','hospital'].filter(t=>!twHas(p,t)).map(t=>B[t].n);
+  const side=p=>{const q=miss(p);return[`${N(p)}มีฉาง ตลาด และโรงหมอ`,!q.length,q.length?`ยังขาด ${q.join(' ')}`:'ครบ']};
+  return[[`คนใน${N(a)}`,x>=m,`${x} จาก ${m}`,x/m],[`คนใน${N(b)}`,y>=m,`${y} จาก ${m}`,y/m],['โตไปพร้อมกัน',g>=.55,`เมืองเล็กมีคน ${Math.round(g*100)}% ของเมืองใหญ่ ต้องถึง 55%`,g/.55],side(a),side(b),['ถนนเชื่อมสองเมือง',roadOn(a,b),roadOn(a,b)?'มีแล้ว':'ยังไม่มี'],[`เงิน ${c.m} ไม้ ${c.w} หิน ${c.s}`,S.money>=c.m&&S.wood>=c.w&&(S.wr.stone||0)>=c.s,`มี ${Math.floor(S.money)} · ${Math.floor(S.wood)} · ${Math.floor(S.wr.stone||0)}`]]}
+const twOK=()=>!!S.tw&&twNeed(...S.tw).every(q=>q[1]);
+function fixMetro(){const ok=m=>Array.isArray(m)&&m.length===2&&m.every(p=>typeof p==='string'&&Object.hasOwn(PROV,p));S.mg=Array.isArray(S.mg)?S.mg.filter(ok).slice(0,20):[];if(!ok(S.tw))S.tw=null;S.mgN=S.mgN&&typeof S.mgN==='object'?S.mgN:{};for(const k in S.mgN)S.mgN[k]=String(S.mgN[k]).replace(/[<>&"]/g,'').slice(0,40)}
+function twMerge(){if(!twOK())return;const[a,b]=S.tw,c=twCost();pay(c.m);S.wood-=c.w;S.wr.stone-=c.s;S.mg.push([a,b]);S.tw=null;S.stab=Math.min(100,S.stab+5);S.mood+=4;
+  S.evq.push({k:'x',t:'กำแพงที่ไม่มีใครเฝ้าแล้ว',s:`บ้านหลังสุดท้ายของ${PROV[a][0]}กับหลังแรกของ${PROV[b][0]}ใช้รั้วเดียวกัน คนเก็บภาษีถามว่าจะเขียนชื่อเมืองว่าอะไร`,o:[[`เรียกว่า${PROV[a][0]}ทั้งหมด`,null,0,`คนฝั่ง${PROV[b][0]}ยังบอกทางด้วยชื่อเดิม`],[`เรียกว่า${PROV[b][0]}ทั้งหมด`,null,0,`คนฝั่ง${PROV[a][0]}ยังบอกทางด้วยชื่อเดิม`],['ใช้ทั้งสองชื่อ',null,0,'ป้ายหน้าเมืองยาวจนต้องใช้เสาสามต้น']],pic:'city',act:'metro',a,b});news(`${PROV[a][0]}กับ${PROV[b][0]}รวมเป็นเมืองเดียวแล้ว`,'good');calcMods();dirty=true;save()}
+ACT.metro=(i,q)=>{if(!Object.hasOwn(PROV,q.a||'')||!Object.hasOwn(PROV,q.b||''))return;const A=cul(peoId(q.a)),B0=cul(peoId(q.b)),k=q.a+'-'+q.b,d=(o,v)=>{o.m=clampN(o.m+v,0,100)};S.mgN[k]=i===0?PROV[q.a][0]:i===1?PROV[q.b][0]:`${PROV[q.a][0]} ${PROV[q.b][0]}`;if(i===0){d(A,6);d(B0,-7)}else if(i===1){d(A,-7);d(B0,6)}else{d(A,5);d(B0,5);S.mood+=1}};
+// รวมแล้ว: คนไร้บ้านย้ายหากัน ข้าวเฉลี่ยกันทุกรอบ รับคนได้มากขึ้น
+const mgCap=p=>mgOf(p).length*40;
+function metroRound(){for(const[a,b]of mgL()){const L=p=>p===S.at?S.b:S.towns[p].b,x=L(a),y=L(b),t=(foodL(x)+foodL(y))/Math.max(1,foodCap(x)+foodCap(y)),d=foodCap(x)*t-foodL(x);if(Math.abs(d)>1){const k=d>0?Math.min(d,foodL(y)):Math.max(d,-foodL(x));addTo(y,-k);addTo(x,k)}
+    const H=p=>p===S.at?S.homeless:S.towns[p].homeless,set=(p,v)=>{if(p===S.at)S.homeless=v;else S.towns[p].homeless=v},room=p=>L(p).reduce((s,h)=>s+(h.type==='house'?Math.max(0,hc(h)-h.pop):0),0);for(const[p,q]of[[a,b],[b,a]]){const k=Math.min(H(p),Math.max(0,room(q)-H(q)));if(k>0){set(p,H(p)-k);set(q,H(q)+k)}}}
+  if(S.tw){const[a,b]=S.tw;if(S.own[a]!==S.civ||S.own[b]!==S.civ||!built(a)||!built(b))S.tw=null;else if(twOK())note(`${PROV[a][0]}กับ${PROV[b][0]}พร้อมรวมเป็นเมืองเดียวแล้ว เปิดหน้าเมืองเพื่อรวม`,'good')}
+  const o=nobBal();if(o[0]>3)pow(0,.4);if(o[0]<-3)pow(0,-.3);
+  if(S.round%4===1&&(o[1]<-.02||o[2]))note(o[0]>0?`คนมีมากกว่าที่ขุนนางดูแลไหว ภาษีรั่ว ${Math.round(o[1]*-100)}%`:`ขุนนางมากเกินจำนวนคน ชาวบ้านเลี้ยงไม่ไหว`,'bad')}
+// ---------- สมดุลคนกับขุนนาง ----------
+const nobNeed=()=>clampN(15+popAll()/40-mgL().length*2+lawNow().nob,4,36);
+// [ขาด(+)หรือเกิน(-), ผลภาษี, ผลความสุข]
+function nobBal(){const d=nobNeed()-S.pow[0];return d>5?[d,-Math.min(.12,(d-5)*.01),0]:d<-9?[d,-Math.min(.05,(-d-9)*.004),-Math.min(5,Math.ceil((-d-9)*.3))]:[d,0,0]}
+function metroMods(m){const o=S.pow&&S.b?nobBal():[0,0,0];m.tax=(m.tax||0)+o[1]+mgL().length*.03;m.happy=(m.happy||0)+o[2]}
+const nobC=()=>Math.round(140*(1+S.era*.6));
+function pMetro(){const o=nobBal(),P=twPairs(),[x,y]=S.tw||[],need=nobNeed();
+  return`<h2>เมืองแฝดและขุนนาง</h2>
+  ${mgL().length?`<h3>เมืองที่รวมแล้ว</h3>${mgL().map(([a,b])=>`<p><b>${S.mgN[a+'-'+b]||PROV[a][0]+' '+PROV[b][0]}</b> · ${twPop(a)+twPop(b)} คน · รับคนได้เพิ่มฝั่งละ 40 ข้าวเฉลี่ยกันเอง ภาษีทั้งประเทศ +3%</p>`).join('')}`:''}
+  <h3>สร้างสองเมืองพร้อมกัน</h3>${S.tw?`<p>${PROV[x][0]} และ ${PROV[y][0]}</p><div class="tw">${twNeed(x,y).map(q=>`<div class="${q[1]?'g':'r'}"><b>${q[0]}</b> <span>${q[2]}</span>${q[3]!==undefined?`<div class="hbar"><i style="width:${Math.min(100,Math.round(q[3]*100))}%"></i></div>`:''}</div>`).join('')}</div><div class="acts">${btn('twgo','รวมเป็นเมืองเดียว',!twOK(),'go')}${S.at!==x?btn('town:'+x,`ไปสร้าง${PROV[x][0]}`):''}${S.at!==y?btn('town:'+y,`ไปสร้าง${PROV[y][0]}`):''}${roadOn(x,y)?'':btn(`road:${x}:${y}`,'สร้างถนนเชื่อม')}${btn('twx','เลิกโครงการ')}</div><p class="d">ระหว่างสร้างคู่กัน เปิด "สร้างเอง" ในเมืองที่คุณไม่ได้อยู่ได้ เมืองนั้นจะโตไปด้วย</p>`
+  :P.length?`<p>เลือกสองเมืองที่ติดกัน สร้างให้โตทั้งคู่ แล้วรวมเป็นเมืองเดียว</p><div class="acts">${P.map(([a,b])=>btn(`tw:${a}:${b}`,`${PROV[a][0]} + ${PROV[b][0]}`)).join('')}</div>`:'<p>ต้องมีสองเมืองที่ติดกันทางบกและเข้าไปสร้างแล้วทั้งคู่</p>'}
+  <h3>สมดุลคนกับขุนนาง</h3><p>คน ${popAll()} คน ต้องการขุนนางมีอำนาจราว <b>${Math.round(need)}</b> ตอนนี้ <b>${Math.round(S.pow[0])}</b></p><p class="${o[1]||o[2]?'r':'g'}">${o[1]&&!o[2]&&o[0]>0?`ขุนนางน้อยไป ดูแลไม่ทั่ว ภาษี ${Math.round(o[1]*100)}%`:o[1]||o[2]?`ขุนนางมากไป ภาษี ${Math.round(o[1]*100)}% ความสุข ${o[2]}`:'พอดีกัน'}</p><div class="acts">${btn('nob:1',`แต่งตั้งขุนนางเพิ่ม (${nobC()})`,S.money<nobC()||S.nbR===S.round)}${btn('nob:-1','ลดตำแหน่งขุนนาง',S.nbR===S.round||S.pow[0]<8)}</div><p class="d">ทำได้รอบละครั้ง ลดตำแหน่งแล้วเสนาบดีจะภักดีน้อยลง</p>`}
+Object.assign(PA,{tw:(a,b)=>{if(twPairs().some(q=>q[0]===a&&q[1]===b)){S.tw=[a,b];save()}},twx:()=>{S.tw=null;save()},twgo:()=>{if(twOK()){twMerge();closePanel()}},twin:()=>{panel='metro'},
+  nob:k=>{if(S.nbR===S.round)return;if(+k>0){if(S.money<nobC())return;pay(nobC());pow(0,6)}else{pow(0,-6);pow(4,3);for(const q in S.min)loy(q,-5)}S.nbR=S.round;calcMods();save()}});
+// บ้านที่เชื่อมสองเมืองบนแผนที่ใหญ่
+function metroDraw(s,X,Y){if(!mgOf(S.at).includes(s.p))return;const L=[];for(let i=0;i<9;i++){const t=.1+i*.1,x=s.bx+(s.X-s.bx)*t,y=s.by+(s.Y-s.by)*t;for(const k of[-1,1]){const q=x+k*(34+i%3*9),r=y+k*15+i%2*6,w=(a,b)=>{const u=Math.round((a/16+b/8)/2)+GO,v=Math.round((b/8-a/16)/2)+GO;return u<0||v<0||u>=GW||v>=GW||RG.G[v*GW+u]===1};if(![[0,0],[30,0],[-30,0],[0,16],[0,-16]].some(d=>w(q+d[0],r+d[1])))L.push([q,r])}}HLK=lookOf(s.p);for(const[x,y]of L.sort((a,b)=>a[1]-b[1])){const e=SP('house',styOf(s.p),S.era);if(e)g.drawImage(e.c,Math.round(X(x))-e.ax,Math.round(Y(y))-e.ay,e.w,e.h)}HLK=''}

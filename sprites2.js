@@ -1,5 +1,5 @@
 // ภาพของแต่ละอารยธรรม อาคารยุคหลัง และภาพประกอบเหตุการณ์
-const SP=(n,st,era)=>{if(goldTown()){if(n==='mine')return SPR.mine_gold;if(ROCKY.test(n))return gilt(n)}if(n==='house')return houseSp(era);return SPR[n+'_'+st]||SPR[n]};
+const SP=(n,st,era)=>{if(goldTown()){if(n==='mine')return SPR.mine_gold;if(ROCKY.test(n))return gilt(n)}if(n==='house')return houseSp(era);if(n==='craft'||n==='craft2')return wareSp(n);if(n==='arena')return arSp();if(n==='palace')return palSp(st,HLK?era+1:palHere());return SPR[n+'_'+st]||SPR[n]};
 Object.assign(COL,{brick:['#b5654a','#7d3f30','#99523c'],iron:['#8f9a9e','#566064','#727d81'],glass:['#a9d4dc','#5c8f9c','#7fb3be'],sand:['#e0c896','#a88f60','#c7ad7a'],teal:['#4fb0a4','#2c7068','#3d8f86'],grey:['#a5a59c','#6c6c66','#898981'],ink:['#4a4f5c','#2a2d36','#3a3e49'],jade:['#6f9a86','#3f6153','#567d6b']});
 // บ้าน
 // กระโจม: ผนังตรง คาดเชือกแดง หลังคาเตี้ยลาด

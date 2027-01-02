@@ -23,10 +23,10 @@ const B={
 };
 Object.assign(B,MORE,ZT);for(const t in CATOF)B[t].c=CATOF[t];
 const TOOLS=['road','pave','zh','zt','zf','zx',...Object.keys(B).filter(t=>!['palace','estate','road'].includes(t)&&!ZT[t])];
-const WORK=['granary','market','farm','herd','lumber','mine','hospital','barracks','workshop','power','reactorb','port','school','temple','factory','fort','bank','university','lab','station','supply','armory','airfield','silo'];
+const WORK=['granary','market','farm','herd','lumber','mine','hospital','barracks','workshop','power','reactorb','port','yard','inn','joy','arena','craft','craft2','school','temple','factory','fort','bank','university','lab','station','supply','armory','airfield','silo'];
 const hcap=()=>HCAP[S.era],capOf=b=>B[b.type].cap*(1+S.era*(b.type==='market'?.8:.6));
 // เมืองหนึ่งเมืองรับคนได้จำกัดตามความรู้ของยุค
-const crowdBase=()=>Math.round([170,240,330,460,640,880][S.era]*(1+M('growth'))+provs(S.civ).length*12),crowdCap=()=>crowdBase()+lvCap();
+const crowdB0=()=>Math.round([170,240,330,460,640,880][S.era]*(1+M('growth'))+provs(S.civ).length*12),crowdBase=()=>crowdB0()+mgCap(S.at||S.home),crowdCap=()=>crowdBase()+lvCap();
 const price=t=>Math.round((B[t].$||0)*(1+S.infl)*landK());
 const lock=t=>{const d=B[t];if(S.free[t]>0)return'';if(d.e&&S.era<d.e)return`เปิดในยุคที่ ${d.e+1}`;if(d.t&&!S.tech[d.t])return`ต้องมีเทคโนโลยี${TECH[d.t].n}`;if(t==='silo'&&S.noBomb)return'คุณสัญญาแล้วว่าจะไม่สร้าง';return''};
 let S,dirty=true,tool=null,flip=false,sel=null,hover=null,drag=null,cam={x:0,y:0},Z=2,dist={},net={},sicks=0,camInit=false;
@@ -43,7 +43,7 @@ function newGame(civ='khmer',goal='free',hard=0){
   note(`ยินดีต้อนรับสู่${c.n} เริ่มจากรายการทางซ้ายได้เลย`);
 }
 // ชื่ออาคารและภาพปุ่มเปลี่ยนตามวัฒนธรรม
-function civLook(){B.temple.n={khmer:'ปราสาท',east:'วัด',sea:'เจดีย์',india:'เทวสถาน',islam:'มัสยิด',steppe:'อาราม'}[styleNow()];mineLook();B.palace.n=!atHome()?'จวนเจ้าเมือง':styleNow()==='steppe'?'กระโจมข่าน':'วัง';buildTools()}
+function civLook(){B.temple.n={khmer:'ปราสาท',east:'วัด',sea:'เจดีย์',india:'เทวสถาน',islam:'มัสยิด',steppe:'อาราม'}[styleNow()];mineLook();wareLook();arLook();B.palace.n=!atHome()?'จวนเจ้าเมือง':styleNow()==='steppe'?'กระโจมข่าน':'วัง';buildTools()}
 function put(type,x,y,fl){const b={id:S.id++,type,x,y,f:fl?1:0,stock:0,pop:0,wk:0,eff:0,from:[],hunger:0,hap:60,on:false,flood:0,lvl:type==='baray'?.3:0};S.b.push(b);
   for(let i=0;i<B[type].s;i++)for(let j=0;j<B[type].s;j++){const k=I(x+i,y+j);if(S.T[k]===2){S.T[k]=0;S.wood+=1}}dirty=true;return b}
 const cells=b=>{const r=[],s=B[b.type].s;for(let i=0;i<s;i++)for(let j=0;j<s;j++)r.push(I(b.x+i,b.y+j));return r};
@@ -80,7 +80,7 @@ const secs=w=>{let n=Math.max(0,-w.p);for(let i=Math.max(0,Math.floor(w.p));i<w.
 const delay=w=>w.path.slice(Math.max(0,Math.floor(w.p)),-1).reduce((n,k)=>n+wade(k)-1,0)/w.sp;
 // คำนวณเครือข่ายใหม่ทุกครั้งที่ผังเมืองเปลี่ยน
 function recalc(){
-  net={occ:new Int32Array(N*N),river:new Uint8Array(N*N),bar:new Uint8Array(N*N),n2:new Uint8Array(N*N),b2:new Uint8Array(N*N),r1:new Uint8Array(N*N),n5:new Uint8Array(N*N),out:new Uint8Array(N*N)};
+  netV++;net={occ:new Int32Array(N*N),river:new Uint8Array(N*N),bar:new Uint8Array(N*N),n2:new Uint8Array(N*N),b2:new Uint8Array(N*N),r1:new Uint8Array(N*N),n5:new Uint8Array(N*N),out:new Uint8Array(N*N)};
   for(const b of S.b)for(const k of cells(b))net.occ[k]=b.id;
   const flow=(arr,st)=>{const q=[...st];for(let h=0;h<q.length;h++){const k=q[h],x=k%N,y=k/N|0;for(const[a,b]of D4)if(inMap(x+a,y+b)){const m=I(x+a,y+b);if(wetG(m)&&!arr[m]){arr[m]=1;q.push(m)}}}};
   const riv=[],bar=[];S.T.forEach((t,k)=>{if(t===1)riv.push(k)});
@@ -141,10 +141,10 @@ const near=(b,t,r)=>S.b.some(q=>q.type===t&&q.on&&(t==='baray'||q.wk>0)&&cdist(b
 const forest=b=>{let n=0;for(let x=b.x-4;x<b.x+6;x++)for(let y=b.y-4;y<b.y+6;y++)if(inMap(x,y)&&S.T[I(x,y)]===2)n++;return n};
 
 // โรค: บ้านป่วยก่อน มีเวลาให้รักษา ถ้าไม่ทันจึงมีคนตาย
-const ILL=45,ILLWHY={smog:['ควันและฝุ่นจากโรงงาน เหมือง หรือโรงไฟฟ้า','สร้างโรงหมอในระยะ 12 ช่อง หรือย้ายบ้านให้พ้นควัน'],far:['บ้านไกลน้ำสะอาด','สร้างโรงหมอในระยะ 12 ช่อง ลากคลองมาใกล้บ้าน หรือย้ายบ้านไปใกล้น้ำ'],fever:['ไข้ระบาดในย่านบ้านเรือน','สร้างโรงหมอในระยะ 12 ช่อง']};
+const ILL=45,ILLWHY={rare:['โรคหายากที่มากับแขกโรงเตี๊ยม','โรงหมอธรรมดารักษาไม่หาย ต้องปิดโรงเตี๊ยมทุกแห่งหรือจ้างหมอจากแดนไกล'],smog:['ควันและฝุ่นจากโรงงาน เหมือง หรือโรงไฟฟ้า','สร้างโรงหมอในระยะ 12 ช่อง หรือย้ายบ้านให้พ้นควัน'],far:['บ้านไกลน้ำสะอาด','สร้างโรงหมอในระยะ 12 ช่อง ลากคลองมาใกล้บ้าน หรือย้ายบ้านไปใกล้น้ำ'],fever:['ไข้ระบาดในย่านบ้านเรือน','สร้างโรงหมอในระยะ 12 ช่อง']};
 function zone(b){const p=S.b.find(q=>q.type==='palace');if(!p)return'ในเมือง';const c=q=>B[q.type].s/2,dx=b.x+c(b)-p.x-c(p),dy=b.y+c(b)-p.y-c(p),h=dx-dy,v=(dx+dy)/2;return Math.abs(h)>Math.abs(v)*2?(h>0?'ด้านขวาของวัง':'ด้านซ้ายของวัง'):v>0?'ด้านล่างของวัง':'ด้านบนของวัง'}
 function fallIll(h){h.ill=ILL;h.illC=h.smog?'smog':h.wet?'fever':'far';h.illN=Math.min(h.pop,2+(Math.random()*3|0));once('sick'+(S.clock/60|0)+zone(h),`บ้าน${zone(h)}มีคนป่วย เพราะ${ILLWHY[h.illC][0]}`,'bad')}
-const curing=h=>h.doc||(h.illC==='smog'&&!h.smog)||(h.illC==='far'&&h.wet);
+const curing=h=>h.illC==='rare'?!!S.rmed||!S.rare:h.doc||(h.illC==='smog'&&!h.smog)||(h.illC==='far'&&h.wet);
 function illTick(h,dt){const c=curing(h);h.ill-=dt*(c?4:1);if(!h.pop){h.ill=0;return}if(h.ill>0)return;h.ill=0;if(c)once('well'+(S.clock/20|0),`คนป่วย${zone(h)}หายดีแล้ว`,'good');else{const d=Math.min(2,h.pop);h.pop-=d;note(`คนในบ้าน${zone(h)}ตายเพราะโรค ${d} คน`,'bad')}}
 
 let acc=0,spawnT=0,saveT=0;
@@ -162,7 +162,7 @@ function step(dt){
     if(b.type==='lumber'&&b.on)S.wood+=.42*resB('lumber')*b.eff*Math.min(1,forest(b)/14)*(1+M('wood'))*dt;
     if(b.type==='mine'&&b.on)S.iron+=.14*resB('mine')*b.eff*(1+M('iron'))*dt;
     if(b.type==='workshop'&&b.on)S.goods+=.12*b.eff*(1+M('goods'))*dt;
-    if(b.type==='factory'&&b.on)S.goods+=.6*b.eff*(1+M('goods'))*pw*dt;
+    if(b.type==='factory'&&b.on)S.goods+=.6*b.eff*(1+M('goods'))*pw*coalK()*dt;
     if(b.type==='market'&&b.on&&b.wk&&b.stock<30*E&&!S.walk.some(w=>w.to===b.id&&w.job==='mk')){const g=S.b.filter(q=>store(q)&&q.on&&q.stock>8).map(q=>[q,dTo(q,b)]).filter(a=>a[1]>=0).sort((a,c)=>a[1]-c[1])[0];
       if(g){const k=Math.min(25*E,g[0].stock);if(send(g[0],b,'carry',k,'mk'))g[0].stock-=k}}
     if(b.type==='baray'){const linked=adj(b.x,b.y,4).some(k=>net.river[k]||S.T[k]===1);b.lvl=Math.max(0,Math.min(1,b.lvl+dt*(S.dryNow?-.0025:rain?(linked?.02:.008):-.001)))}
@@ -190,14 +190,14 @@ function slow(dt){
   assign();S.trT=(S.trT||0)+dt;if(S.trT>6){S.trT=0;traffic()}zoneTick(dt);S.mood=Math.max(-40,Math.min(40,S.mood*Math.pow(.994,dt)));S.inc=income();if(!S.over)brokeTick(dt);let sum=0,n=0;
   const hs=S.b.filter(b=>b.type==='house'),sick=Math.max(.15,1-Math.min(.85,M('health')))*[1.6,1,.7][bd(1)],war=Object.values(S.nat).some(o=>o.war&&!o.dead);
   const all=M('happy')+[-6,0,4][bd(1)]+[5,0,-8][S.taxL]+(S.goods>1?6:0)-S.infl*35-(war?3:0)-S.era*2+S.mood-(S.homeless>0?4:0)+lordHap(S.at)+hm('hap');
-  const deco=S.b.filter(b=>B[b.type].deco);for(const h of hs){h.nice=decoAt(h,deco);const wet=cells(h).some(k=>net.n5[k]);h.wet=wet;h.fear=S.b.some(q=>q.type==='barracks'&&cdist(h,q)<4);h.god=near(h,'temple',12);h.doc=near(h,'hospital',12);h.shop=near(h,'market',12);h.edu=EDU.some(t=>near(h,t,14));h.smog=smog(h);
-    const t=45+(h.hunger>8?-35:14)+(wet?7:-10)+(h.god?12:0)+(h.shop?6:0)+(h.doc?5:0)+h.nice-(h.fear?12:0)-(h.smog?10:0)-(h.ill>0?6:0)+all;
+  const inns=S.b.filter(b=>b.type==='inn'),ars=S.b.filter(b=>b.type==='arena');const deco=S.b.filter(b=>B[b.type].deco);for(const h of hs){h.nice=decoAt(h,deco);const wet=cells(h).some(k=>net.n5[k]);h.wet=wet;h.fear=S.b.some(q=>q.type==='barracks'&&cdist(h,q)<4);h.god=near(h,'temple',12);h.doc=near(h,'hospital',12);h.shop=near(h,'market',12);h.edu=EDU.some(t=>near(h,t,14));h.smog=smog(h);
+    const t=45+(h.hunger>8?-35:14)+(wet?7:-10)+(h.god?12:0)+(h.shop?6:0)+(h.doc?5:0)+h.nice+innAt(h,inns)+arAt(h,ars)-(h.fear?12:0)-(h.smog?10:0)-(h.ill>0?6:0)+all;
     h.hap+=(Math.max(0,Math.min(100,t))-h.hap)*Math.min(1,dt*.08);sum+=h.hap*h.pop;n+=h.pop;
     if(h.hunger>25&&Math.random()<dt/14&&h.pop){h.pop--;once('starve','มีคนอดตาย ดูว่าบ้านไหนอยู่ไกลตลาดหรือฉางหมดข้าว','bad')}
     if(h.hap<24&&Math.random()<dt/8&&h.pop){h.pop--;once('leave','ชาวเมืองเริ่มเก็บของย้ายออก','bad')}
     lvTick(h,dt);
     if(h.ill>0)illTick(h,dt);else if(!h.doc&&h.pop>5&&Math.random()<dt*sick*((wet?.0004:.004)+(h.smog?.004:0)))fallIll(h)}
-  {let a=sum,k=n;for(const t of parked()){const q=popT(t);a+=t.sm.hap*q;k+=q}S.hap=k?a/k:0}townTick(dt);folkTick();garTick(dt);auTick(dt);
+  {let a=sum,k=n;for(const t of parked()){const q=popT(t);a+=t.sm.hap*q;k+=q}S.hap=k?a/k:0}townTick(dt);folkTick();wareTick(dt);garTick(dt);auTick(dt);
   const room=hs.filter(h=>h.on&&h.pop<hc(h)),k0=1+Math.floor(n/300),crowd=Math.max(0,1-n/crowdCap());
   if(room.length){const h=room[Math.random()*room.length|0];if(S.homeless>0){const k=Math.min(3*k0,S.homeless,hc(h)-h.pop);h.pop+=k;S.homeless-=k}
     else if(S.hap>45&&realFood()>popNow()*.5&&Math.random()<dt*(S.hap/170)*(1+M('growth'))*Math.min(1,crowd*2))h.pop=Math.min(hc(h),h.pop+k0)}
@@ -244,14 +244,14 @@ function reroute(){
 function raid(p){
   const t=raidTarget()||S.b.find(b=>b.type==='palace'),a=t&&route(edgeStart(),t);if(!a)return;
   for(let i=0;i<Math.min(18,p.str);i++)S.walk.push({path:a.path,siege:a.siege,r2:1,p:-i*.35,sp:1.6,kind:'raid',c:'#2f3a66',to:t.id,str:i===0?p.str:0,ox:(i%3-1)*3});
-  note(`${p.n} กำลัง ${p.str} มุ่งหน้าไปที่${B[t.type].n} หยุดเวลาให้คุณเตรียมตัวแล้ว`,'bad');S.speed=0;raidBattle(p);
+  note(`${p.n} กำลัง ${p.str} มุ่งหน้าไปที่${B[t.type].n} ${NET.on?'วางแผนรับมือได้เลย':'หยุดเวลาให้คุณเตรียมตัวแล้ว'}`,'bad');if(!NET.on)S.speed=0;raidBattle(p);
 }
 function raidHit(w){if(!w.str)return;const t=byId(w.to),my=myPow(),inw=w.siege;let str=w.str;if(inw)str*=.4;
   S.walk.forEach(q=>{if(q.kind==='raid')q.end=1});if(!t)return;
   const foe=Object.keys(S.nat).find(n=>S.plan.raid&&NAT[n].n===S.plan.raid.n),F=foe&&S.nat[foe];
   if(my>=str){note(inw?'แนวป้องกันและทหารไล่ผู้บุกรุกกลับไปได้':'ทหารของคุณขับไล่ผู้บุกรุกได้','good');pow(1,4);S.exp=Math.min(.3,S.exp+.015);S.stab=Math.min(100,S.stab+3);if(F)F.pow*=.86;return}
   if(inw){note('ผู้บุกรุกหาทางเข้าเมืองไม่ได้และถอยกลับไป แต่ชาวเมืองขวัญเสีย','good');mood(-4);S.stab-=2;if(F)F.pow*=.94;return}
-  const heavy=str>my*2.5+20,n=Math.min(6,Math.ceil(str/22)),hit=S.b.filter(b=>!['palace','estate','baray','silo'].includes(b.type)&&!walled(b)).sort((a,b)=>cdist(a,t)-cdist(b,t)).slice(0,n);
+  if(S.netR)S.netR.lost=1;const heavy=str>my*2.5+20,n=Math.min(6,Math.ceil(str/22)),hit=S.b.filter(b=>!['palace','estate','baray','silo'].includes(b.type)&&!walled(b)).sort((a,b)=>cdist(a,t)-cdist(b,t)).slice(0,n);
   let rice=0,dead=0;for(const b of hit){rice+=b.type==='market'||store(b)?b.stock:0;dead+=b.pop;drop(b)}if(sel&&hit.includes(sel))select(null);S.undo=null;
   S.stab-=heavy?16:7;mood(-10);if(heavy)S.money*=.75;flash={x:t.x,y:t.y,s:B[t.type].s,until:Date.now()+5000};
   note(`เมืองถูกเผา ${hit.length} แห่ง${rice>1?` ข้าวหาย ${Math.round(rice)} ถัง`:''}${dead?` คนตาย ${dead} คน`:''}${heavy?' และคลังถูกปล้น':''}`,'bad')}
@@ -270,10 +270,13 @@ function canPlace(type0,x,y,gift){
   }
   if(!gift&&!S.free[type]){if(S.money<price(type))no(`เงินไม่พอ ต้องใช้ ${price(type)}`);if(S.wood<(d.w||0))no(`ไม้ไม่พอ ต้องใช้ ${d.w}`);if(S.iron<(d.i||0))no(`เหล็กไม่พอ ต้องใช้ ${d.i}`)}
   if(r.ok&&type==='mine'&&!nearT({type,x,y},4,3))no('ต้องอยู่ห่างเนินไม่เกิน 3 ช่อง');
-  if(r.ok&&type==='port'&&!nearT({type,x,y},1,1))no('ต้องติดแม่น้ำ');
+  if(r.ok&&(type==='port'||type==='yard')&&!nearT({type,x,y},1,1))no('ต้องติดน้ำ');
   if(r.ok&&!d.line&&(!gift||gift==='mv')){const f={type,x,y},c=cells(f),a=adj(x,y,d.s),any=q=>c.some(k=>q[k]);
     if(!d.deco)r.tips.push(a.some(isRoad)?['g','ติดถนน']:['r','ยังไม่ติดถนน']);
     if(type==='farm'){r.tips.push(any(net.n2)||any(net.b2)?['g','มีน้ำ']:['r','ไม่มีน้ำ']);if(any(net.r1))r.tips.push(['r','เสี่ยงน้ำท่วม']);const p=Math.round((fert(f)-1)*100);if(p)r.tips.push(['g',`ที่ลุ่ม +${p}%`])}
+    if(type==='port'||type==='yard'){const q=dockOf(f);r.tips.push(q&&q.n>2?['g','น้ำลึกพอให้เรือใหญ่จอด']:['r','น้ำแคบ เรือจอดได้น้อย'])}
+    if(type==='inn'){const n=S.b.filter(b=>b.type==='inn').length+1,m=innMax();r.tips.push(n>m?['r',`เกินที่เมืองรับได้ (${m} แห่ง) เสี่ยงโรคหายาก`]:['g',`เมืองรับได้ ${m} แห่ง`])}
+    if(type==='craft'||type==='craft2'){const w=craftW(type);r.tips.push(['g',`ได้${WARE[w][0]}ราว 19 ต่อรอบ`])}
     if(type==='house'){r.tips.push(any(net.n5)?['g','ใกล้น้ำสะอาด']:['r','ไกลน้ำ']);if(any(net.r1))r.tips.push(['r','เสี่ยงน้ำท่วม']);if(S.b.some(q=>q.type==='barracks'&&cdist(f,q)<4))r.tips.push(['r','ใกล้ค่ายทหารเกินไป'])}
     if(type==='mine'){if(goldTown())r.tips.push(['g',`คนงานครบ ได้เงิน ${Math.round(mineGold())} ต่อการประชุม`]);r.tips.push(['g',`เหล็ก ${Math.round(mineIron())}`])}
     if(type==='lumber'){const n=Math.min(100,Math.round(forest(f)/14*100));r.tips.push([n>50?'g':'r',`ป่าใกล้ๆ ${n}%`])}
@@ -341,7 +344,7 @@ function undo(){
   S.money-=u.back;S.wood-=bw;S.iron-=bi;mood(u.mood);S.undo=null;note('ย้อนการรื้อแล้ว','good');dirty=true;recalc();save()}
 
 // ---------- ภาพ ----------
-const cv=$('view'),g=cv.getContext('2d'),ground=mkCanvas(N*64+16,N*32+16),gg=ground.getContext('2d'),OX=N*16+4;let CW=0,CH=0,RK=2;
+let g=$('view').getContext('2d');const cv=$('view'),ground=mkCanvas(N*64+16,N*32+16),gg=ground.getContext('2d'),OX=N*16+4;let CW=0,CH=0,RK=2;
 const h2=(x,y)=>((x*73856093^y*19349663)>>>0)%97;
 const RIV=['#3d8aa3','#4090a9','#3d8aa3'];
 const LANDC={tropic:{0:['#86a856','#8cae5b','#80a251'],3:['#6f9f58','#75a55d','#699853'],2:['#628a48','#5c8344','#678f4c'],4:['#9a9a72','#a0a078','#92926b'],5:['#dcc793','#e2ce9b','#d6c08a'],1:RIV},
@@ -378,23 +381,27 @@ function puffs(b,now){const q=SMOKE[b.type];if(!q||b.off||(b.type==='house'?!b.p
 function sky(now){
   for(let i=0;i<5;i++){const w=90+i%3*40,x=((i*347+now/70)%(N*32+400))-N*16-200-cam.x,y=(i*173)%(N*16)-cam.y;if(x<-w||y<-w||x>CW+w||y>CH+w)continue;const q=g.createRadialGradient(x,y,0,x,y,w);q.addColorStop(0,'#0a182420');q.addColorStop(1,'#0a182400');g.save();g.translate(0,y*.5);g.scale(1,.5);g.fillStyle=q;g.fillRect(x-w,y-w,w*2,w*2);g.restore()}
   if(S.clock<RAIN&&!S.dryNow)return;for(let f=0;f<2;f++){const X=((now/(28+f*9)+f*700)%(CW+500))-200,Y=CH*(.25+f*.33)+Math.sin(now/2600+f)*24;for(let i=0;i<5;i++){const x=X-Math.abs(i-2)*9,y=Y+(i-2)*6,w=Math.sin(now/110+i*1.3)*1.6;g.fillStyle='#0003';g.fillRect(x+4,y+34,3,1);g.fillStyle='#f6f3ea';g.fillRect(x-.5,y,2,1);g.fillRect(x-2.5,y-w,2,.8);g.fillRect(x+1.5,y-w,2,.8)}}}
+// วาดของหนึ่งชิ้นในเมือง still = ภาพนิ่งที่เก็บไว้ใช้ตอนซูมออกไกล
+function drawOne(n,x,y,o,now,still){if(n==='#'){o(...scr(x,y));return}if(n==='@'){const[px,py]=scr(x,y),bk=inMap(x|0,y|0)&&isRoad(I(x|0,y|0))&&S.G[I(x|0,y|0)]>=5?4:0;o.v??=(o.c.charCodeAt(3)*7+(o.sp||n.length)*97)%12|0;mover(g,px+(o.ox||0),py-bk,o,o.st?0:((frame>>3)+(o.c.charCodeAt(2)))&1)}else{const va=view&&o?.28:1,l=n==='house'&&o.hl||0;blit(n,x,y,o&&o.f,va);if(!o&&!still&&goldTown()&&ROCKY.test(n))glint(n,x,y,now);if(l){if(lookOf(S.at||S.home)!=='ger'||S.era>=3)for(let i=1;i<=Math.min(l,2);i++)blit(n,x,y,o.f,va,i*(S.era>=5?10:7));const[a,b]=scr(x+1,y+1),z=S.era>=5?58:S.era>=3?42:32;if(l>1||lookOf(S.at||S.home)==='ger'){PX(g,a,b-z-8,'#3a2a1c',1,9);PX(g,a+1,b-z-8,l>2?'#ffd977':'#c5483f',5,3)}}if(o&&!view&&!still)puffs(o,now)}}
 function draw(){
   frame++;{const[a,b]=OM();cam.x=clampN(cam.x,-HX-a,HX+a-CW);cam.y=clampN(cam.y,-b,N*16+b-CH)}
-  g.setTransform(RK,0,0,RK,0,0);g.imageSmoothingEnabled=RK<2;g.imageSmoothingQuality='high';g.fillStyle='#14231f';g.fillRect(0,0,CW,CH);drawRegion(performance.now());{const x=Math.round(-cam.x)-OX,y=Math.round(-cam.y);g.drawImage(ground,x,y,N*32+8,N*16+8)}const now=performance.now();
-  drawEdge();drawView();if(isZ(tool)){for(let k=0;k<N*N;k++)if(S.Z[k]&&!net.occ[k]&&!S.G[k])tint(k%N,k/N|0,ZC[S.Z[k]])}
-  for(let k=0;k<N*N;k++)if(S.T[k]===1||S.G[k]===2){const[px,py]=scr(k%N,k/N|0);if(px<-20||py<-20||px>CW+20||py>CH+20)continue;const q=(now/1500+k*.377)%1,z=Math.floor(now/1500+k*.377),a=((k*13+z*29)%17)-8;g.fillStyle=`rgba(232,250,252,${.5*Math.sin(q*Math.PI)})`;g.fillRect(px+a-2+q*3,py+5+((k*5+z*11)%7),4+z%3,.5);if((k+z)%3===0)g.fillRect(px-a+q*3,py+8+((k+z)%4),2,.5)}
-  const lead=S.walk.find(w=>w.kind==='raid'&&w.str);
-  if(lead){g.fillStyle=lead.siege?'#ffd977':'#ff3b2b';const f=(frame>>3)%4;for(let i=Math.max(0,Math.floor(lead.p));i<lead.path.length;i++){if(i%4===f)continue;const k=lead.path[i],[px,py]=scr(k%N,k/N|0);g.fillRect(Math.round(px)-3,Math.round(py)+7,6,3)}}
-  const L=[],gt=goldTown();
+  g.setTransform(RK,0,0,RK,0,0);g.imageSmoothingEnabled=RK<2;g.imageSmoothingQuality='high';g.fillStyle='#14231f';g.fillRect(0,0,CW,CH);const now=performance.now(),far=isFar(),L=[];
+  const statics=()=>{const L=[];
   for(let k=0;k<N*N;k++){const x=k%N,y=k/N|0;if(net.occ[k])continue;const G=S.G[k];if(G>=3&&G!==5)L.push([x+y+1,G===3?'wall':'gate',x,y]);else if(!G&&S.T[k]===2)L.push([x+y+1,treeOf(x,y),x,y]);else if(!G&&S.T[k]===4&&!MTU[k]&&h2(x,y)%3===0)L.push([x+y+1,'hill'+(h2(x,y)/3%3|0),x,y])}
   for(const[x,y,n,nm]of MTN)L.push([x+y+n,nm,x,y]);
   for(const b of S.b)if(!['farm','baray'].includes(b.type))L.push([b.x+b.y+B[b.type].s,b.type,b.x,b.y,b]);
-  for(const w of S.walk){if(w.p<0)continue;const[x,y]=wpos(w);L.push([x+y,'@',x,y,w])}
+  dockL(L);return L.sort((a,b)=>a[0]-b[0])};
+  if(far)farBase(statics,now);else{drawRegion(now);g.drawImage(ground,Math.round(-cam.x)-OX,Math.round(-cam.y),N*32+8,N*16+8)}
+  drawEdge();drawView();if(isZ(tool)){for(let k=0;k<N*N;k++)if(S.Z[k]&&!net.occ[k]&&!S.G[k])tint(k%N,k/N|0,ZC[S.Z[k]])}
+  for(let k=0;k<N*N;k++)if(S.T[k]===1||S.G[k]===2){if(far&&k%5)continue;const[px,py]=scr(k%N,k/N|0);if(px<-20||py<-20||px>CW+20||py>CH+20)continue;const q=(now/1500+k*.377)%1,z=Math.floor(now/1500+k*.377),a=((k*13+z*29)%17)-8;g.fillStyle=`rgba(232,250,252,${.5*Math.sin(q*Math.PI)})`;g.fillRect(px+a-2+q*3,py+5+((k*5+z*11)%7),4+z%3,.5);if((k+z)%3===0)g.fillRect(px-a+q*3,py+8+((k+z)%4),2,.5)}
+  const lead=S.walk.find(w=>w.kind==='raid'&&w.str);
+  if(lead){g.fillStyle=lead.siege?'#ffd977':'#ff3b2b';const f=(frame>>3)%4;for(let i=Math.max(0,Math.floor(lead.p));i<lead.path.length;i++){if(i%4===f)continue;const k=lead.path[i],[px,py]=scr(k%N,k/N|0);g.fillRect(Math.round(px)-3,Math.round(py)+7,6,3)}}
+  if(!far)L.push(...statics());for(const w of S.walk){if(w.p<0||far&&w.kind!=='raid')continue;const[x,y]=wpos(w);L.push([x+y,'@',x,y,w])}
   // คนหิวมายืนรอหน้าตลาดหรือวัง: ภาพเมืองบอกความจริงแม้รายงานจะบอกอย่างอื่น
   const hungry=S.b.filter(b=>b.hunger>8).length;if(hungry){const m=S.b.find(b=>b.type==='market')||S.b.find(b=>b.type==='palace'),s=B[m.type].s;for(let i=0;i<Math.min(12,hungry*2);i++)L.push([m.x+m.y+s+.5+i*.4,'@',m.x+i*.42,m.y+s+.45,{c:CL[i%7],kind:'walk',st:1}])}
   for(let i=0;i<Math.min(14,S.homeless);i++)L.push([49+i*.3,'@',23.3+(i%2)*.4,25.6+i*.35,{c:CL[i%7],kind:'walk',st:1}]);
-  if(!view)festL(L,now);L.sort((a,b)=>a[0]-b[0]);
-  for(const[,n,x,y,o]of L){if(n==='#'){o(...scr(x,y));continue}if(n==='@'){const[px,py]=scr(x,y),bk=inMap(x|0,y|0)&&isRoad(I(x|0,y|0))&&S.G[I(x|0,y|0)]>=5?4:0;o.v??=(o.c.charCodeAt(3)*7+(o.sp||n.length)*97)%12|0;mover(g,px+(o.ox||0),py-bk,o,o.st?0:((frame>>3)+(o.c.charCodeAt(2)))&1)}else{const va=view&&o?.28:1,l=n==='house'&&o.hl||0;blit(n,x,y,o&&o.f,va);if(!o&&gt&&ROCKY.test(n))glint(n,x,y,now);if(l){if(lookOf(S.at||S.home)!=='ger'||S.era>=3)for(let i=1;i<=Math.min(l,2);i++)blit(n,x,y,o.f,va,i*(S.era>=5?10:7));const[a,b]=scr(x+1,y+1),z=S.era>=5?58:S.era>=3?42:32;if(l>1||lookOf(S.at||S.home)==='ger'){PX(g,a,b-z-8,'#3a2a1c',1,9);PX(g,a+1,b-z-8,l>2?'#ffd977':'#c5483f',5,3)}}if(o&&!view)puffs(o,now)}}
+  shipsL(L,now);if(!view&&!far){festL(L,now);arL(L,now)}else if(!view)festL(L,now);L.sort((a,b)=>a[0]-b[0]);
+  for(const[,n,x,y,o]of L)drawOne(n,x,y,o,now);
   for(const b of S.b){const q=probs.get(b.id);if(!q)continue;const n=B[b.type].s/2,[px,py]=scr(b.x+n,b.y+n);g.drawImage(ICON[q.k],Math.round(px)-8,Math.round(py)-(['farm','baray'].includes(b.type)?22:42)-((frame>>4)&1))}
   if(flash&&flash.until>Date.now()){if((frame>>3)&1){const{x,y,s:n}=flash;for(let i=0;i<n;i++){out(x+i,y,0,'#fff');out(x+n-1,y+i,1,'#fff');out(x+i,y+n-1,2,'#fff');out(x,y+i,3,'#fff')}}}
   if(sel){const s=B[sel.type].s;for(let i=0;i<s;i++){out(sel.x+i,sel.y,0,'#fff');out(sel.x+s-1,sel.y+i,1,'#fff');out(sel.x+i,sel.y+s-1,2,'#fff');out(sel.x,sel.y+i,3,'#fff')}}
@@ -554,11 +561,14 @@ function info(){
   if(b.type==='house'){if(b.ill>0&&b.pop){const c=curing(b);r.push(`<p class="tag ${c?'part':'stop'}">${c?'กำลังรักษา':'มีคนป่วย'} ${Math.min(b.illN,b.pop)} คน</p>`);P(c?'g':'r',c?'ใกล้หายแล้ว':`${ILLWHY[b.illC][0]} · เหลือเวลารักษา ${Math.ceil(b.ill)} วินาที`);if(!c)P('d','วิธีแก้: '+ILLWHY[b.illC][1])}P('g',`${HLN[b.hl||0]} ระดับ ${(b.hl||0)+1}/4`);{const nx=(b.hl||0)<3&&lvNeed(b).slice(0,(b.hl||0)+1).flat().filter(q=>!q[1]).map(q=>q[0]);if(b.keep)P('d','คุณสั่งให้คงระดับนี้ไว้');else if(nx)P(nx.length?'d':'g',nx.length?`จะยกระดับเมื่อ: ${nx.join(' ')}`:b.pop<hc(b)*.6?'จะยกระดับเมื่อมีคนอยู่มากกว่านี้':'กำลังยกระดับ')}P('',`อยู่ ${b.pop}/${hc(b)} คน ความสุข ${Math.round(b.hap)}`);if(popNow()>crowdCap()*.8)P('d',`ยุคนี้เมืองรับคนได้ราว ${crowdCap()} คน`);b.sup&&b.sup.length?P(b.hunger>8?'r':'g',b.hunger>8?'ตลาดหรือวังใกล้บ้านนี้ไม่มีข้าวเหลือ':'ได้กินข้าว'):P('r','ไกลจากตลาดและวังเกินไป');P(b.wet?'g':'r',b.wet?'ใกล้น้ำสะอาด':'ไกลน้ำ เสี่ยงโรค');if(b.smog)P('r','อยู่ในควันและฝุ่น');if(b.god)P('g','ใกล้ศาสนสถาน');if(b.doc)P('g','มีหมอดูแล');if(b.fear)P('r','กลัวทหารที่อยู่ใกล้')}
   if(b.jam>.04)P('r',`ถนนแออัด งานช้าลง ${Math.round(b.jam*100)}%`);if(b.own)P('d','ชาวเมืองสร้างเอง รื้อหรือย้ายแล้วคนจะไม่พอใจ');if(young(b.pd)&&(b.pd[1]||b.pd[2]||b.pd[3]))P('g',`รื้อใน ${dayLeft(b.pd)} วินาทีนี้ ได้คืน ${backTx(b.pd[1]>>1,b.pd[2]>>1,b.pd[3]>>1)}`);
   if(b.type==='barracks'){const g=garOf(S.at);P('',`แม่ทัพประจำการ ${g.c.n}`);P(g.v?'g':'d',`${spName(S.at)} ${Math.min(g.v,solIn(S.at))} จาก ${solIn(S.at)} หมวด${g.t?` · กำลังฝึก ${g.t}`:''}`)}
+  if(b.type==='inn'){const o=innOver(),p=Math.round(innRisk()*100);P('g',`บ้านในระยะ 10 ช่องสุขขึ้น ขุนนางภักดีขึ้น`);P(o?'r':'d',`มี ${innsN()} แห่ง เมืองนี้รับได้ ${innMax()} แห่ง`);P(o||S.rare?'r':'d',S.rare?S.rmed?'โรคหายากกำลังหมดไป':'โรคหายากกำลังระบาด':`โอกาสเกิดโรคหายาก ${p}% ต่อรอบ`);if(S.rare&&!S.rmed)P('d','ปิดโรงเตี๊ยมทุกแห่ง หรือจ้างหมอจากแดนไกลในหน้าทรัพยากร')}
+  if(b.type==='craft'||b.type==='craft2'){const w=craftW(b.type),q=WARE[w];P(b.on&&b.wk?'g':'r',`ได้${q[0]} ${(b.on&&b.wk&&!b.off?wRate(b)*ROUND:0).toFixed(0)} ต่อรอบ · ในคลัง ${Math.floor(S.wr[w])}`);P('d',`เมืองใช้แล้ว${q[4]}`)}
   if(b.type==='mine'){const e=b.on&&!b.off?b.eff:0;if(goldTown())P(e?'g':'r',`<b>ขุดทองได้เงิน ${Math.round(mineGold(e))} ต่อการประชุม</b>`);P('',`ขุดเหล็กได้ ${Math.round(mineIron(e))} ต่อการประชุม`)}
   if(b.type==='lumber')P('',`ป่ารอบๆ ${Math.min(100,Math.round(forest(b)/14*100))}%`);
   if(b.type==='baray')P('',`น้ำในอ่าง ${Math.round(b.lvl*100)}%`);
-  const h=`<h3>${d.n}</h3><p class="d">${d.d}</p>${r.join('')}<div class="row">${b.type==='palace'||b.type==='estate'?'':`${fixed(b)?'':`<button id="mvB">ย้าย (${mvTx(b)})</button>`}<button id="rm">รื้อ</button>`}${d.need?`<button id="off">${b.off?'เปิดงาน':'พักงาน'}</button>${b.off?'':`<button id="pri" aria-pressed="${!!b.pri}" class="${b.pri?'on':''}">${b.pri?'ได้คนก่อนอยู่':'ให้คนที่นี่ก่อน'}</button>`}`:''}${b.type==='house'?`<button id="kp" class="${b.keep?'on':''}">${b.keep?'ให้ยกระดับได้':'คงระดับนี้'}</button>`:''}${b.type==='market'&&b.wk?`<button id="bw" ${S.money<60?'disabled':''}>ซื้อไม้ 20 (จ่าย 60)</button>`:''}${b.type==='barracks'?'<button id="grb">ฝึกทหารถิ่น</button>':''}<button id="cl">ปิด</button></div>`;
-  if(e._h!==h||e.hidden){e._h=h;e.hidden=false;e.innerHTML=h;$('cl').onclick=()=>select(null);if($('grb'))$('grb').onclick=()=>{select(null);PA.garr(S.at)};if($('kp'))$('kp').onclick=()=>{b.keep=b.keep?0:1;b.lt=0;info();save()};if($('off'))$('off').onclick=()=>{b.off=!b.off;assign();info();save()};if($('pri'))$('pri').onclick=()=>{b.pri=!b.pri;assign();ui();save()};if($('mvB'))$('mvB').onclick=()=>startMove(b);if($('rm'))$('rm').onclick=()=>demolish(targets(b,b));if($('bw'))$('bw').onclick=()=>{if(S.money>=60){S.money-=60;S.wood+=20;save()}}}
+  const xb=b.type==='arena'?arInfo(b,P):b.type==='joy'?joyInfo(b,P):b.type==='palace'&&atHome()?(P('g',`${PLN[palLv()-1]} ระดับ ${palLv()} · ${palGT(palLv())}`),`<button id="palB" class="${palOK()?'on':''}">${palLv()>=6?'ดูวัง':palOK()?'อัปเกรดวังได้แล้ว':'อัปเกรดวัง'}</button>`):'';
+  const h=`<h3>${d.n}</h3><p class="d">${d.d}</p>${r.join('')}<div class="row">${xb}${b.type==='palace'||b.type==='estate'?'':`${fixed(b)?'':`<button id="mvB">ย้าย (${mvTx(b)})</button>`}<button id="rm">รื้อ</button>`}${d.need?`<button id="off">${b.off?'เปิดงาน':'พักงาน'}</button>${b.off?'':`<button id="pri" aria-pressed="${!!b.pri}" class="${b.pri?'on':''}">${b.pri?'ได้คนก่อนอยู่':'ให้คนที่นี่ก่อน'}</button>`}`:''}${b.type==='house'?`<button id="kp" class="${b.keep?'on':''}">${b.keep?'ให้ยกระดับได้':'คงระดับนี้'}</button>`:''}${b.type==='market'&&b.wk?`<button id="bw" ${S.money<60?'disabled':''}>ซื้อไม้ 20 (จ่าย 60)</button>`:''}${b.type==='barracks'?'<button id="grb">ฝึกทหารถิ่น</button>':''}<button id="cl">ปิด</button></div>`;
+  if(e._h!==h||e.hidden){e._h=h;e.hidden=false;e.innerHTML=h;$('cl').onclick=()=>select(null);joyBind();if($('arB'))$('arB').onclick=()=>{arShow(b);info()};if($('palB'))$('palB').onclick=()=>{select(null);openPanel('pal')};if($('grb'))$('grb').onclick=()=>{select(null);PA.garr(S.at)};if($('kp'))$('kp').onclick=()=>{b.keep=b.keep?0:1;b.lt=0;info();save()};if($('off'))$('off').onclick=()=>{b.off=!b.off;assign();info();save()};if($('pri'))$('pri').onclick=()=>{b.pri=!b.pri;assign();ui();save()};if($('mvB'))$('mvB').onclick=()=>startMove(b);if($('rm'))$('rm').onclick=()=>demolish(targets(b,b));if($('bw'))$('bw').onclick=()=>{if(S.money>=60){S.money-=60;S.wood+=20;save()}}}
 }
 function select(b){sel=b;if(S)info()}
 // บนจอสัมผัส: แตะเพื่อเล็งก่อน แล้วกดยืนยันหรือแตะซ้ำที่เดิม
@@ -616,7 +626,7 @@ addEventListener('resize',()=>{const x=cam.x+CW/2,y=cam.y+CH/2,o=innerWidth>inne
 // เซฟช่องเดียว ไม่มีการย้อน
 const kept=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 let playing=false; // เซฟเฉพาะเกมที่ผู้เล่นเริ่มแล้ว
-function save(){if(playing)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(playing)try{localStorage.setItem(netSave(),JSON.stringify(S))}catch(e){}}
 addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 $('auto').onclick=()=>openPanel('auto');$('town').onclick=()=>{reAsk=0;openPanel('city')};
 const phone=()=>matchMedia('(max-width:760px),(max-height:500px)').matches;
@@ -642,7 +652,7 @@ function intro(){
   <h3>เป้าหมายของคุณ</h3><div class="civs">${Object.entries(GN).map(([k,v])=>`<button data-g="${k}" class="${k===pickG?'on':''}">${v[0]}</button>`).join('')}</div><p class="d">${GN[pickG][1]}</p>
   <h3>ระดับความยาก</h3><div class="civs">${HARD.map((h,i)=>`<button data-h="${i}" class="${i===pickH?'on':''}">${h.n}</button>`).join('')}</div><p class="d">${HARD[pickH].d}<br>${hardTx(pickH)}</p>
   <p class="d">ลากเพื่อเลื่อนแผนที่ หมุนล้อเพื่อซูม ปุ่ม R หมุนอาคาร เว้นวรรคหยุดเวลา และวางผังตอนหยุดได้ สิ่งที่ตัดสินไปแล้วย้อนไม่ได้</p>
-  <div class="acts"><button class="go" id="start">เริ่มครองเมือง</button>${run?'<button id="back">กลับไปเกมเดิม</button>':''}${old1?'<a href="prototype/index.html">เปิดเมืองต้นแบบเดิมของคุณ</a>':''}</div>${run?'<p class="r">เริ่มเกมใหม่จะลบเกมที่เล่นอยู่</p>':''}
+  <div class="acts"><button class="go" id="start">เริ่มครองเมือง</button><button id="withF">เล่นกับเพื่อน</button>${run?'<button id="back">กลับไปเกมเดิม</button>':''}${old1?'<a href="prototype/index.html">เปิดเมืองต้นแบบเดิมของคุณ</a>':''}</div>${run?'<p class="r">เริ่มเกมใหม่จะลบเกมที่เล่นอยู่</p>':''}
   <h3>รหัสเซฟ</h3><p class="d">เกมเซฟเองในเบราว์เซอร์นี้ ถ้าล้างข้อมูลเบราว์เซอร์เซฟจะหาย คัดลอกรหัสเก็บไว้ หรือใช้เปิดต่อที่เครื่องอื่น</p>
   <textarea id="code" rows="2" aria-label="รหัสเซฟ" placeholder="วางรหัสเซฟที่นี่"></textarea><div class="acts">${run?'<button id="cOut">คัดลอกรหัสเซฟ</button>':''}<button id="cIn">เปิดจากรหัส</button><span id="cMsg" class="d" aria-live="polite"></span></div></div></div>`;
   const msg=t=>{$('cMsg').textContent=t};
@@ -650,18 +660,18 @@ function intro(){
   $('cIn').onclick=async()=>{let o;try{o=await openSave($('code').value)}catch(e){return msg('รหัสไม่ถูกต้องหรือไม่ครบ')}resume(o);save()};
   el.scrollTop=t;drawPic($('pic'),{steppe:'era0',desert:'era0',tropic:'treasure',temperate:'info'}[c.biome]);
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{pickC=b.dataset.c;SND.hear(pickC);intro()});el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{pickG=b.dataset.g;intro()});el.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{pickH=+b.dataset.h;intro()});
-  $('start').onclick=()=>{playing=true;newGame(pickC,pickG,pickH);recalc();el.hidden=true;el.innerHTML='';center(26,25);save()};if($('back'))$('back').onclick=()=>{el.hidden=true;el.innerHTML=''}}
+  $('withF').onclick=()=>{el.hidden=true;el.innerHTML='';NF.civ=pickC;openPanel('net')};$('start').onclick=()=>{playing=true;newGame(pickC,pickG,pickH);recalc();el.hidden=true;el.innerHTML='';center(26,25);save()};if($('back'))$('back').onclick=()=>{el.hidden=true;el.innerHTML=''}}
 let prev=0,uiT=0;
 function loop(t){
   const dt=Math.min(.1,(t-prev)/1000||0);prev=t;const live=atlasLive(dt),open=!$('modal').hidden||!!panel&&!live;
   if(!open){if(!live){const v=dt*360/Z*1.5;if(keys.KeyA||keys.ArrowLeft)cam.x-=v;if(keys.KeyD||keys.ArrowRight)cam.x+=v;if(keys.KeyW||keys.ArrowUp)cam.y-=v;if(keys.KeyS||keys.ArrowDown)cam.y+=v}
     if(S.battle&&!S.over)showBattle();else if(S.evq.length&&!S.evt&&!S.over)openEvent(S.evq.shift());
-    for(let i=0;i<S.speed&&!S.council&&$('modal').hidden&&!S.evq.length&&!S.battle;i++)step(dt);
+    if(!NET.on)for(let i=0;i<S.speed&&!S.council&&$('modal').hidden&&!S.evq.length&&!S.battle;i++)step(dt);
     saveT+=dt;if(saveT>8){saveT=0;save()}}
-  if(dirty)recalc();else if((frame%240)===0)drawGround();
+  if(NET.on)netLoop(1);if(dirty)recalc();else if((frame%240)===0)drawGround();
   SND.tick(dt);draw();uiT+=dt;if(uiT>.15){uiT=0;ui()}
   requestAnimationFrame(loop)}
 resize();
 let old=null;try{old=JSON.parse(kept(KEY))}catch(e){}
 if(old&&old.v===2){resume(old)}else{newGame();recalc();intro()}
-center(26,25);demand();viewUI();ui();requestAnimationFrame(loop);
+center(26,25);demand();viewUI();ui();netBoot();requestAnimationFrame(loop);

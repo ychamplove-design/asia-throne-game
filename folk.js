@@ -81,11 +81,11 @@ for(const L in HK)for(let s=0;s<5;s++)sprite('h_'+L+s,2,[30,32,32,34,48][s],T=>h
 const houseSp=era=>SPR['h_'+(HLK||PEO[herePeo()].look)+HST[era]];
 // ---------- นโยบายต่อชนเผ่า ----------
 const POL={1:['อุปถัมภ์งาน','ออกเงินจัดงานให้ ความผูกพันขึ้น คนต่างเมืองมาเที่ยว'],0:['ปล่อยเขาจัดเอง','ไม่เสียเงิน ความผูกพันอยู่กลางๆ'],'-1':['ห้ามจัด ให้ทำแบบเรา','ภาษีจากที่นี่ +15% แต่ความผูกพันลดทุกงาน']};
-const folkP=id=>provs(S.civ).filter(p=>peoId(p)===id),folkIds=()=>[...new Set([S.home,...provs(S.civ)].map(peoId))],homeId=()=>peoId(S.home);
+const folkP=id=>provs(S.civ).filter(p=>peoId(p)===id),folkIds=()=>[...new Set([S.home,...provs(S.civ)].map(peoId))],homeId=()=>peoId(HOME[S.civ]);
 const cul=id=>S.cul[id]||(S.cul[id]={p:0,m:id===homeId()?75:45});
 function fixFolk(){if(!S.cul||typeof S.cul!=='object'||Array.isArray(S.cul))S.cul={};for(const k in S.cul){const o=S.cul[k];if(!Object.hasOwn(PEO,k)||!o||typeof o!=='object'){delete S.cul[k];continue}S.cul[k]={p:[1,0,-1].includes(o.p)?o.p:0,m:clampN(+o.m||0,0,100)}}}
 // ผลต่อภาษีและโอกาสแยกตัวของดินแดน
-const folkTax=p=>{const o=S.cul&&S.cul[peoId(p)];return!o||p===S.home?1:(o.p<0?1.15:1)*(o.m>70?1.08:o.m<25?.88:1)},folkRisk=p=>{const o=S.cul&&S.cul[peoId(p)];return!o?1:o.m>70?.5:o.m<15?2.4:o.m<30?1.6:1};
+const folkTax=p=>{const o=S.cul&&S.cul[peoId(p)];return!o||p===S.home||peoId(p)===homeId()?1:(o.p<0?1.15:1)*(o.m>70?1.08:o.m<25?.88:1)},folkRisk=p=>{const o=S.cul&&S.cul[peoId(p)];return!o?1:o.m>70?.5:o.m<15?2.4:o.m<30?1.6:1};
 const festCost=id=>{const n=folkP(id).reduce((a,p)=>a+(p===(S.at||S.home)?popNow():S.towns[p]?popT(S.towns[p]):40),0);return Math.round((15+n*.14)*(1+S.era*.5)*hm('cost'))};
 // แต่ละเผ่ามีสองงานต่อการประชุม งานหนึ่งยาว 34 วินาที
 const FL=34,festAt=id=>{const[a,b]=PEO[id].f.map(k=>FEST[k][2]),t=s=>s==='r'?58:172;return a===b?[t(a),t(b)+44]:[t(a),t(b)]};
@@ -98,10 +98,10 @@ function folkTick(){if(S.over&&!S.cul)return;const here=herePeo();
     else if(p<0){o.m=Math.max(0,o.m-9);add(-2);if(id===here||o.m<30)note(`คน${PEO[id].n}ถูกห้ามจัด${f[0]} ${o.m<30?'เริ่มพูดเรื่องแยกตัว':'หลายบ้านแอบจัดเงียบๆ'}`,'bad')}
     else{o.m+=(55-o.m)*(o.m>55?.04:.12);add(1)}}}}
 // ---------- หน้าประเพณี ----------
-function pFolk(){const ids=folkIds(),here=herePeo(),H=homeId();return`<h2>ชนเผ่าและประเพณี</h2><p>อยู่ในอาณาจักรเดียวกัน แต่แต่ละเผ่ามีบ้าน พาหนะ และงานประจำปีของตัวเอง คุณเลือกได้ว่าจะดูแลประเพณีของเขาอย่างไร</p><div class="folks">${ids.map(id=>{const q=PEO[id],o=cul(id),T=festAt(id),P=folkP(id),c=festCost(id);return`<div class="${id===here?'cur':''}"><h3>${q.n}${id===H?' · เผ่าของคุณ':''}</h3><p class="d">${P.map(p=>PROV[p][0]).join(' · ')}</p>
+function pFolk(){const ids=folkIds(),here=herePeo(),H=homeId();return`<h2>ชนเผ่า นิสัย และประเพณี</h2><p>อยู่ในอาณาจักรเดียวกัน แต่แต่ละเผ่ามีบ้าน พาหนะ และงานประจำปีของตัวเอง คุณเลือกได้ว่าจะดูแลประเพณีของเขาอย่างไร</p><div class="folks">${ids.map(id=>{const q=PEO[id],o=cul(id),T=festAt(id),P=folkP(id),c=festCost(id);return`<div class="${id===here?'cur':''}"><h3>${q.n}${id===H?' · เผ่าของคุณ':''}</h3><p class="d">${P.map(p=>PROV[p][0]).join(' · ')}</p>
   ${q.f.map((k,i)=>{const f=FEST[k],on=S.clock>=T[i]&&S.clock<T[i]+FL;return`<p><b>${f[0]}</b> <span class="d">${f[2]==='r'?'ฤดูฝน':'ฤดูแล้ง'}${on&&!(o.p<0)?' · <span class="g">กำลังจัด</span>':''}</span><br>${f[3]}</p>`}).join('')}
   <div class="fbar"><span>ผูกพัน</span><i><b style="width:${Math.round(o.m)}%;background:${o.m<30?'var(--bad)':o.m>70?'var(--ok)':'var(--gold)'}"></b></i><span>${Math.round(o.m)}</span></div>
-  <div class="acts">${[1,0,-1].filter(k=>k>=0||id!==H).map(k=>btn(`folk:${id}:${k}`,POL[k][0]+(k>0?` (${c})`:''),0,o.p===k?'on':'')).join('')}</div><p class="d">${POL[o.p][1]}</p>
+  ${tribeUI(id)}<div class="acts">${[1,0,-1].filter(k=>k>=0||id!==H).map(k=>btn(`folk:${id}:${k}`,POL[k][0]+(k>0?` (${c})`:''),0,o.p===k?'on':'')).join('')}</div><p class="d">${POL[o.p][1]}</p>
   <p class="d">บนถนนยุคนี้: เดินเท้า ${rideList(S.era,RSET[q.ride]).map(r=>RN[r]).join(' ')}</p></div>`}).join('')}</div><p class="d">ผูกพันเกิน 70 ภาษี +8% และโอกาสแยกตัวเหลือครึ่งเดียว ต่ำกว่า 30 เสี่ยงแยกตัวมากขึ้น ชื่องานเป็นชื่อที่ใช้กันในปัจจุบัน บางงานเริ่มหลังปี 1206</p>`}
 PA.folk=(id,k)=>{if(!Object.hasOwn(PEO,id)||!folkIds().includes(id)||+k<0&&id===homeId())return;cul(id).p=+k;save()};
 const folkLine=p=>{const q=peopleOf(p);return`คนถิ่น: ${q.n} · ประเพณี ${q.f.map(k=>FEST[k][0]).join(' และ ')}`};
